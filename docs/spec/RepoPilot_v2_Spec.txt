@@ -1,0 +1,779 @@
+REPOPILOT V2 / IMPLEMENTATION SPECIFICATION
+PAGE 1
+REPOPILOT / VERSION 2
+RepoPilot
+Codebase answers you can verify
+An architecture investigator for unfamiliar repositories. It builds a syntax-aware, name-resolved
+dependency graph, answers questions with an agentic investigator, and checks every claim in every
+answer with a deterministic verifier before showing it. Evaluated with published ablations. Usable as a
+web app, a CLI, and an MCP server.
+Stack
+Python, FastAPI, Tree-sitter, NetworkX, SQLite (FTS5) + FAISS, Next.js, React Flow
+Scope
+Python first, TypeScript after the evaluation harness exists. Public GitHub URLs only.
+Hosting
+Static pre-indexed demo bundle (always works) + optional live backend on a free host
+Build plan
+52 small steps, each ending in a git push. See the companion document:
+RepoPilot_v2_Prompt_Pack.pdf
+Status of numbers
+No metric in this document is a result. Every number is a target or a definition until you
+measure it.
+
+REPOPILOT V2 / IMPLEMENTATION SPECIFICATION
+PAGE 2
+POSITIONING
+1. Thesis and what changed from v1
+RepoPilot v1 was a competent spec for RAG over code. That category is crowded, so v2 changes the claim. The
+product is no longer "AI that understands your repo." It is "codebase answers you can verify." Three things make that
+claim credible: an enforced claim verifier, a graph whose edges carry their provenance and measured precision, and an
+evaluation harness built before the AI features, so every change is measured.
+Area
+v1
+v2
+Why it changed
+Thesis
+AI understands your
+repo
+Codebase answers you can verify
+Differentiates from generic code chat
+Grounding
+Citation rule in the
+prompt
+Structured claims + deterministic verifier
+Enforced, not requested
+Answering
+One-shot RAG
+Agentic investigator with tools, step budget,
+visible trace
+Fits the name; visually compelling
+Graph
+Tree-sitter, best-effort
+edges
+Plus name-resolution layer; precision reported
+per method
+Naive graphs are noisy
+Retrieval
+Hybrid search
+Identifier-aware BM25, contextual chunks,
+ablated vs baselines
+Evidence, not assertion
+Evaluation
+Checklist near the end
+(M8)
+Harness at M4; ablations; held-out split; failure
+gallery
+Credibility
+Impact
+Reverse dependencies
+Tiered, validated against real git history
+Free ground truth
+History
+None
+Churn, hotspots, co-change edges
+Signal static analysis cannot see
+Revision
+diff
+Phase 4
+Core feature in M9
+Most distinctive use of pinned revisions
+Reach
+Web demo only
+Plus CLI, MCP server, optional GitHub Action
+People can adopt a tool, not a demo
+Stack
+Postgres/Supabase,
+pgvector option,
+accounts, ZIP upload
+SQLite FTS5 + FAISS in one container; no
+accounts; GitHub URLs only
+Finishable; smaller attack surface
+Languages
+Python + TS together
+Python first; TS after eval harness
+Scope control
+Demo
+Live backend
+Static bundle + optional live backend
+No cold-start spinner for visitors
+Principle that governs every decision
+A smaller project that is finished, measured and honest about its failures beats a larger one that is not. When in doubt, cut
+scope and keep the evaluation.
+WHAT IS IN AND OUT
+2. Scope
+MVP (v1.0 release)
+Public GitHub repository URL, or a curated list of pre-indexed repositories. Commit SHA pinned before any file is
+read.
+Python parsing with Tree-sitter, plus a name-resolution layer for imports, aliases, re-exports, self methods and
+inheritance.
+Typed dependency graph where every edge records its origin (parser, resolver, heuristic, history), method and
+confidence.
+
+REPOPILOT V2 / IMPLEMENTATION SPECIFICATION
+PAGE 3
+Deterministic architecture health: cycles, fan-in/out, instability, hotspots, co-change, entry points. Works with no LLM.
+Hybrid retrieval: identifier-aware BM25, vector search, symbol lookup, graph expansion, with a retrieval trace.
+Agentic investigator with a hard step budget and a claim verifier that labels every claim.
+Impact analysis with separated tiers, validated against git history.
+Evaluation harness with ablations, a held-out question split, abstention questions, a failure gallery and a red-team
+suite.
+Web UI, static demo bundle, CLI.
+Release 1.x (after v1.0 ships)
+TypeScript/JavaScript support with tsconfig path resolution and per-language metrics.
+Revision diff: what changed architecturally between two commits.
+MCP server for Claude Code / Cursor, optional GitHub Action that comments blast radius on a PR.
+Explicit non-goals
+Runtime call graphs, reflection, dynamic imports, dependency injection, generated code. These are labelled, never
+claimed.
+Security auditing, vulnerability claims, code modification, autonomous pull requests.
+User accounts, private repositories, billing, ZIP upload (largest attack surface; defer).
+Every language and framework.
+Grounding rule (unchanged, now enforced)
+Every repository-specific statement must carry a citation to a real file and line range in the pinned revision, or be explicitly
+labelled as an inference. The verifier in section 5 checks this in code, not in the prompt.
+SYSTEM DESIGN
+3. Architecture
+One container, one SQLite file, one FAISS index. Parsing, graph building, health metrics and keyword search never
+touch an LLM, so the product still produces a useful repository map when inference is unavailable.
+GitHub URL -> URL validator -> git fetch (hardened) -> file scanner + secret redaction
+          -> Tree-sitter parser -> name resolver -> symbols + typed edges (SQLite)
+          -> NetworkX analysis (cycles, coupling, reachability)
+          -> git-history miner (churn, hotspots, co-change)
+          -> contextual chunker -> FTS5 BM25 index + FAISS vectors
+          -> hybrid retriever -> investigator agent (tools) -> claim verifier -> answer
+Deterministic (no LLM):  everything up to and including the retriever.
+Model-dependent:         investigator agent only. Embeddings are optional; BM25 always works.
+Service
+Responsibility
+Input -> output
+URL validator
+Host allowlist, https only, normalise, block IPs/ports/userinfo
+URL -> canonical URL or error
+Fetcher
+Hardened shallow/partial clone, pin SHA, size and time caps
+Canonical URL -> snapshot dir + SHA
+Scanner
+Skip rules, binary/generated/oversize detection, secret redaction
+Snapshot -> allowed files + skip report
+Parser
+Tree-sitter symbols, imports, line spans, syntax-error tolerance
+File -> syntax records + coverage
+Resolver
+Resolve calls/imports to symbols; record method and confidence
+Syntax records -> typed edges
+Graph analyzer
+Cycles (SCC), fan-in/out, instability, module map, entry points
+Edges -> health report
+History miner
+Churn, hotspots, co-change edges from git log
+Repo history -> file metrics + edges
+Indexer
+Contextual chunks, BM25 (FTS5), embeddings (FAISS)
+Symbols -> search indexes
+
+REPOPILOT V2 / IMPLEMENTATION SPECIFICATION
+PAGE 4
+Service
+Responsibility
+Input -> output
+Retriever
+Fuse lexical + vector + symbol lookup, expand via graph, budget
+Query -> ranked context + trace
+Investigator
+Tool-using agent with step/token budget, abstention
+Question -> structured claims + trace
+Verifier
+Deterministic claim checks against the pinned revision
+Claims -> labelled claims
+Impact service
+Tiered reverse-dependency analysis
+Symbol -> affected set with tiers
+Diff service
+Architectural diff between two indexed revisions
+Two SHAs -> change report
+Eval harness
+Benchmarks, ablations, red team
+Dataset + config -> metrics
+ THE GRAPH QUALITY LAYER
+4. Parsing and name resolution
+Tree-sitter gives structure and exact spans. It does not tell you which function a call refers to. That step, name
+resolution, is where naive code graphs become noisy, so it is a first-class component with its own tests and its own
+measured precision.
+Resolution method
+What it resolves
+Typical confidence
+local_scope
+Call to a function/class defined in the same file
+High
+import_map
+from pkg.mod import f then f(), including aliases
+High
+module_attr
+import pkg.mod as m then m.f()
+High
+reexport
+Symbol imported through an __init__.py or __all__ re-export
+Medium to high
+self_method
+self.method() / cls.method() inside a class
+Medium to high
+inheritance
+Method looked up on base classes found in the repo
+Medium
+textual
+Name match with no resolved binding (becomes REFERENCES, never
+CALLS)
+Low
+Edge types: IMPORTS, DEFINES, CALLS, EXTENDS, ROUTES_TO, REFERENCES (weak),
+CO_CHANGES_WITH (historical).
+Edge origin: parser, resolver, heuristic, history. Never merged. The UI styles each differently.
+Measurement: hand-label roughly 40 call sites in a fixture repository. Report precision and recall per resolution
+method, not one blended number.
+Jedi or similar tools: may improve Python resolution. Before adopting, verify it never imports or executes repository
+code (check its auto-import settings). Evaluate it as an optional resolver and report the tradeoff. Indexers that require
+installing dependencies or running a build violate the no-execution rule and are out of scope.
+Syntax errors: parse what is parseable, record parse_status per file, show it in the coverage panel.
+Frameworks (MVP): FastAPI and Flask route decorators produce ROUTES_TO edges. Others are listed as
+unsupported.
+THE CORE DIFFERENTIATOR
+5. Verifiable answers
+The model never returns free text. It returns a list of claims, each with the citations that support it. A deterministic verifier
+then checks each claim before the UI renders it.
+
+REPOPILOT V2 / IMPLEMENTATION SPECIFICATION
+PAGE 5
+{
+  "answer_summary": "Login is handled by AuthService and exposed at POST /login.",
+  "claims": [
+    {
+      "id": "c1",
+      "text": "AuthService.login validates credentials and issues a token.",
+      "kind": "fact",              // fact | inference | not_found
+      "citations": [{"revision": "<sha>", "path": "src/auth/service.py",
+                     "start_line": 42, "end_line": 58, "symbol": "AuthService.login"}],
+      "identifiers": ["AuthService.login"]
+    }
+  ]
+}
+Verifier check
+Passes when
+Revision
+Citation revision equals the revision being queried. Stale commits are rejected.
+Path
+File exists in that revision's indexed file set.
+Span
+Line range is within the file and start <= end.
+Identifiers
+Each claimed identifier appears in the cited lines, or the cited span lies inside that symbol's span.
+Graph claims
+A claim like "A calls B" is backed by an edge A->B in the graph. Edge origin and confidence are shown.
+No edge means the claim is marked unverified or inference.
+Secrets
+No cited excerpt contains un-redacted secret patterns.
+Status
+Meaning
+UI treatment
+Verified
+All checks passed
+Green badge, citation chip
+Partial
+Span valid but an identifier or edge could not be confirmed
+Amber badge with the reason
+Inference
+Model labelled it an inference; evidence is indirect
+Dashed style, 'statically inferred'
+Unverified
+A check failed
+Red badge; hidden by default, expandable
+Not found
+Model abstained
+Shows what was searched and suggests a
+narrower query
+Be honest about what the verifier proves
+It proves that the evidence exists, belongs to the pinned revision, and mentions the named identifiers. It does not prove the
+claim is semantically correct. Measure semantic correctness separately with a human rubric on a sample, and say so in
+the README.
+HYBRID SEARCH WITH ABLATIONS
+6. Retrieval
+Identifier-aware lexical search: split camelCase and snake_case, keep the original token, BM25 via SQLite FTS5.
+Contextual chunks: each chunk is prefixed with path, qualified name, signature and docstring before indexing and
+embedding. Chunks align to symbols; unparsed files use line-aware windows.
+Vector search: FAISS over chunk embeddings, cached by chunk hash + model name.
+Symbol lookup: exact and prefix match on qualified names, ahead of fuzzy search.
+Fusion: reciprocal rank fusion of lexical and vector results, then symbol-kind and path priors.
+Graph expansion: add callers, callees, imports and base classes of top hits with score decay.
+Budget and trace: dedupe overlapping chunks, enforce a token budget, store candidates, scores and the reason
+each was selected (lexical, semantic, symbol, graph neighbour, entry point).
+
+REPOPILOT V2 / IMPLEMENTATION SPECIFICATION
+PAGE 6
+Ablation matrix (the table that goes at the top of your README)
+Config
+Chunking
+Lexical
+Vector
+Graph expansion
+A. Naive baseline
+Fixed 40-line windows
+No
+MiniLM
+No
+B. Lexical
+Symbol + context
+BM25 identifier-aware
+No
+No
+C. Vector
+Symbol + context
+No
+bge-small
+No
+D. Hybrid
+Symbol + context
+Yes
+bge-small (RRF)
+No
+E. Hybrid + graph
+Symbol + context
+Yes
+bge-small
+Yes
+F. E with code embedding
+Symbol + context
+Yes
+Code-specific model
+Yes
+Report Recall@5, Recall@10 and MRR on the held-out split, plus index time and p50/p95 query latency. Tune only on
+the dev split. Run each config on at least two repositories.
+FROM RAG TO INVESTIGATION
+7. Agentic investigator
+The agent answers by calling tools, not by reading a pasted blob. Every tool is a deterministic function over the pinned
+revision. The agent has no network, no shell and no ability to read outside the indexed file set.
+Tool
+Purpose
+Guardrail
+search_symbol(query)
+Hybrid search; returns ranked symbols with reasons
+Max 10 results
+get_callers(symbol_id)
+Reverse CALLS/REFERENCES with edge origin
+Depth 1 by default
+get_callees(symbol_id)
+Forward edges with confidence
+Depth 1 by default
+read_span(path, start, end)
+Redacted source lines from the pinned revision
+Max 120 lines; indexed files only
+expand_graph(symbol_id, depth)
+Neighbourhood by edge type
+Depth <= 2; node cap
+Hard budget: maximum 8 tool calls and a total token cap per question. On exhaustion, return what is verified and
+say what is missing.
+Untrusted content: tool results are wrapped and labelled as data. README text, comments and strings never act
+as instructions.
+Trace: persist every step (tool, arguments, summary, latency) and show it in the UI as the investigation trace.
+Abstention: an explicit not_found outcome is a success case and is evaluated.
+Provider adapter: mock provider for tests, one free-tier provider for demos. No LLM is needed for anything outside
+this component.
+DETERMINISTIC, NO LLM
+
+REPOPILOT V2 / IMPLEMENTATION SPECIFICATION
+PAGE 7
+8. Architecture health and git-history signals
+Metric
+Definition
+Notes
+Import cycles
+Strongly connected components of size > 1 in the module
+graph
+Report members and the shortest cycle
+path
+Fan-in (Ca) / Fan-out (Ce)
+Incoming / outgoing module dependencies
+Per module and per package
+Instability
+I = Ce / (Ca + Ce)
+Flag stable modules that depend on
+unstable ones
+Churn
+Commits touching a file in the analysed window
+Use git log --name-only (works
+with blob-less partial clones)
+Complexity
+Branch-node count per function from the Tree-sitter tree
+A proxy; say so
+Hotspot
+Normalised churn x normalised complexity
+Rank, show top 10
+Co-change
+Files changed together; support = shared commits,
+confidence = support / commits of A
+Ignore commits touching > 50 files;
+apply minimum support
+Ownership concentration
+Share of commits by the top contributor per module
+Aggregate only. Do not display emails.
+Entry points
+__main__, CLI definitions, route handlers, framework app
+objects
+Used as retrieval seeds
+Label history honestly
+CO_CHANGES_WITH edges are historical correlation, not dependency. They appear in impact analysis as their own tier
+and in their own colour, never mixed with structural edges.
+CHANGE REASONING
+9. Impact analysis and revision diff
+Impact tiers (always shown separately)
+Tier
+Source
+Confidence handling
+1. Direct reference
+CALLS edges resolved by the resolver
+Show resolution method
+2. Import dependency
+IMPORTS edges to the containing module
+Parser-confirmed
+3. Type relation
+EXTENDS / implements
+Parser-confirmed when base resolved
+4. Heuristic reference
+REFERENCES (textual)
+Low; explicitly flagged
+5. Historical co-change
+CO_CHANGES_WITH
+Correlation only
+Validating impact analysis without hand labels
+Offline, on benchmark repositories with full history: find commits that changed a Python function. Treat the files changed
+in that same commit as an approximate ground truth for "what had to move together." Compare against the predicted
+blast radius per tier and report precision and recall with the caveat that commits often include unrelated edits. This is a
+noisy but real signal and far cheaper than labelling by hand.
+Revision diff
+Input: two indexed SHAs of one repository. Output: new and removed modules, new and removed edges by type,
+newly introduced or resolved import cycles, fan-in/out and instability shifts, new and changed entry points.
+Because every answer and graph is bound to a SHA, the diff is a set comparison over two stored snapshots. It needs
+no LLM.
+Optional: ask the investigator to summarise the diff, passing it through the same verifier.
+
+REPOPILOT V2 / IMPLEMENTATION SPECIFICATION
+PAGE 8
+MAKE THE EVALUATION THE HERO
+10. Evaluation plan
+Area
+Metrics
+Ground truth
+Retrieval
+Recall@5, Recall@10, MRR
+Hand-written questions with expected files/symbols
+Citations
+Citation precision; 100% span validity
+Verifier + manual review of a stated sample size
+Grounding
+Unsupported-claim rate; verified-claim rate
+Verifier + human rubric on a sample
+Abstention
+Correct-abstention rate on unanswerable questions
+Questions about things not in the repo
+Resolution / graph
+Edge precision and recall per resolution method
+~40 hand-labelled call sites
+Impact
+Precision and recall per tier
+Git-history mining (section 9)
+Robustness
+Red-team pass rate; zero secret leakage
+Hostile README/comment/secret fixtures
+Operations
+Index time, p50/p95 latency, peak memory
+Measured on target hosting
+Rules that make the numbers trustworthy
+Dev/held-out split. Write questions once, split them, tune only on dev, report held-out.
+Targets after baseline. Run the naive baseline first. Then commit a targets file stating improvements you expect
+over it, before running the held-out evaluation. Do not copy targets from this document.
+Report actuals and sample sizes, including where RepoPilot lost to a simpler config.
+Failure gallery. Publish 5 to 6 questions it got wrong with the retrieved context, the failure cause and what would fix
+it.
+Hard gates (not statistical): 100% of displayed citations resolve to the pinned revision with a valid span; no
+imported code executed; zero secrets in model context across the red-team suite.
+Label demo data. Anything shown in the live demo is marked measured or illustrative.
+Question authoring: Claude may draft questions, but you must open the code and confirm each expected file and
+span yourself.
+TREAT EVERY REPOSITORY AS HOSTILE
+11. Security model
+Never execute imported code. No install, build, test or package scripts. Parse source as data only. A test asserts
+no subprocess other than git runs during indexing.
+Hardened git: HTTPS only (GIT_ALLOW_PROTOCOL=https), hooks disabled, submodules not fetched, LFS smudge
+skipped, timeouts and size caps, isolated temp directory deleted after indexing.
+URL/SSRF: host allowlist (github.com first), reject userinfo, ports, IP literals, private and link-local ranges,
+non-HTTPS schemes and redirects to other hosts.
+File safety: never follow symlinks outside the snapshot root, cap file count, file size and total size, skip binaries and
+generated files, record every skip reason.
+Secrets: regex plus entropy scanning. Skip .env, keys and certificates entirely. Redact before chunking, embedding,
+model context, logs and UI.
+Prompt injection: repository text is data. Tool results are wrapped and labelled. Agent tools are read-only and
+scoped to the revision. Output goes through the verifier. Publish red-team pass rates.
+Abuse controls: per-IP rate limits, indexing queue, quota on repeated indexing, request IDs, structured errors,
+redacted logs.
+Deferred: ZIP upload (path traversal, bombs, symlinks) and private repositories. Add only with a dedicated threat
+model.
+
+REPOPILOT V2 / IMPLEMENTATION SPECIFICATION
+PAGE 9
+SQLITE SCHEMA (ONE FILE PER DEPLOYMENT)
+12. Data model
+Table
+Key fields
+Purpose
+repositories
+id, provider, canonical_url, display_name
+Logical repository
+revisions
+id, repository_id, commit_sha, branch_label, indexed_at, status,
+parser_version, config_hash
+Immutable snapshot; unique per
+repo + SHA + config
+files
+id, revision_id, path, language, size_bytes, content_hash,
+parse_status, skip_reason
+Indexed and skipped files
+symbols
+id, file_id, name, qualified_name, kind, start_line, end_line,
+signature, docstring
+Functions, classes, methods,
+modules
+edges
+id, revision_id, source_id, target_id, edge_type, origin,
+resolution_method, confidence, evidence_file, evidence_start,
+evidence_end
+Typed graph with provenance
+chunks (+ FTS5 table)
+id, file_id, symbol_id, text, header, start_line, end_line, chunk_hash
+Search units
+embeddings (FAISS file)
+chunk_id, model_name, model_version
+Vectors keyed by chunk hash +
+model
+file_metrics
+revision_id, file_id, churn, complexity, hotspot_score,
+top_author_share
+History and complexity
+cochange
+revision_id, file_a, file_b, support, confidence
+Historical edges
+jobs
+id, revision_id, stage, progress, status, warnings_json, error
+Index job tracking
+questions / answers
+id, revision_id, question, model_id, prompt_version, config_hash,
+summary
+History and cache
+claims
+id, answer_id, text, kind, status, citations_json, verifier_notes
+Verified claims
+tool_calls
+id, answer_id, step, tool, args_json, result_summary, latency_ms
+Investigation trace
+eval_runs
+id, config_name, repo, sha, split, metrics_json, created_at
+Reproducible results
+Unique path per revision. Foreign keys on. Every edge endpoint must exist; every symbol span must map to real
+source text. A failed consistency check fails the job.
+One-based line numbers for display and API; document the internal offset convention in an ADR.
+A citation from an older revision is never reused for a newer one without remapping and re-verifying.
+INTERFACES
+
+REPOPILOT V2 / IMPLEMENTATION SPECIFICATION
+PAGE 10
+13. API, CLI and MCP
+Route
+Purpose
+GET /health, GET /ready
+Liveness and readiness (DB and index loaded)
+POST /api/repositories
+Register a GitHub URL (validated) -> repository_id
+POST /api/repositories/{id}/index
+Start idempotent indexing for a ref/SHA/config -> job_id
+GET /api/jobs/{id}
+Stage, progress, warnings, skipped files, parser coverage
+GET /api/revisions/{id}/overview
+Languages, modules, entry points, counts, coverage
+GET /api/revisions/{id}/graph
+Nodes and edges by level and filter, with node cap
+GET /api/revisions/{id}/health
+Cycles, coupling, hotspots, co-change, ownership
+POST /api/revisions/{id}/ask
+Question -> claims with status, summary, trace
+POST /api/revisions/{id}/impact
+Symbol or change -> tiered affected set
+GET /api/revisions/{id}/files/{file_id}
+Redacted source lines and symbols
+GET /api/diff?base=&head=
+Architectural diff between two indexed SHAs
+GET /api/repositories/{id}/export
+Overview report bundle
+Pydantic request and response models, structured error codes, request IDs, idempotent job start, per-IP rate limits.
+CLI (Typer): repopilot index <url>, ask, impact, health, diff. Same services, no HTTP needed.
+MCP server: exposes search_symbol, get_callers, impact, ask so Claude Code or Cursor can query an indexed
+repo. Include copy-paste setup instructions.
+GitHub Action (optional): on pull request, index base and head, post the blast radius and architectural diff as a
+comment.
+SCREENS AND TRUST CUES
+14. Frontend
+Screen
+Must show
+Repository setup
+URL input, ref, supported-hosts note, limits, privacy warning
+Indexing progress
+Stage, counts, languages, skipped files with reasons, warnings
+Overview
+Repo, ref, commit SHA, indexed time, summary cards, language chart, module list, parser coverage,
+'what we could not parse' panel
+Ask
+Claims with Verified/Partial/Inference/Unverified badges, citation chips, code viewer at exact lines,
+investigation trace drawer, retrieval details
+Dependency explorer
+File/module/symbol levels, edge-type styles, filters, cluster collapse, node cap, textual list alternative
+Impact
+Tiered list, edge origin and confidence, depth control, caveat banner
+Architecture health
+Cycles, coupling, hotspots, co-change, entry points
+Revision diff
+Added/removed edges, new cycles, coupling shifts
+Evaluation
+Published results table, ablation chart, failure gallery
+Every view shows the commit SHA. Call paths are labelled statically inferred.
+Never render thousands of nodes; cap and cluster. Provide empty, loading and error states for every screen.
+Show qualitative coverage diagnostics, not a probability of correctness.
+Demo mode reads the static bundle so it works with the backend off.
+
+REPOPILOT V2 / IMPLEMENTATION SPECIFICATION
+PAGE 11
+FREE-TIER DESIGN
+15. Deployment and the static demo
+Static demo bundle: precompute overview, graph, files, health, a set of example answers with verifier results, and
+eval results for 3 well-known repositories (for example Flask, FastAPI and one TypeScript project) as JSON. The
+frontend reads these in demo mode. Recruiters never see a cold start.
+Live backend (optional): one Docker container on a free host with SQLite on disk and FAISS in memory. Treat disk
+as ephemeral and rebuild from the bundle on start. Verify current quotas and sleep behaviour when you deploy.
+Frontend: Vercel or equivalent with only NEXT_PUBLIC_API_BASE_URL exposed.
+Config variables: MODEL_PROVIDER, MODEL_API_KEY, CORS_ORIGINS, MAX_REPO_MB, MAX_FILES, MAX_FILE_MB,
+RATE_LIMIT, ALLOWED_HOSTS. Secrets are server-side only.
+Cold-start handling: UI shows a waking-up state and offers demo mode.
+MAPPED TO THE PROMPT PACK
+16. Milestones
+Milestone
+Prompt
+steps
+Deliverables
+Done when
+M0 Skeleton
+01-04
+Repo, CLAUDE.md, API health, CI, ADRs, DB
+schema
+Fresh clone runs tests; CI green
+M1 Ingestion
+05-09
+URL validation, hardened fetch, scanner, redaction,
+index job
+Pinned snapshot + skip report stored;
+SSRF tests pass
+M2 Parsing
+10-15
+Symbols, imports, syntax tolerance, resolver,
+labelled fixtures
+Parser tests pass; per-method
+precision reported
+M3 Graph + health
+16-19
+Typed graph, cycles, coupling, routes, git-history
+signals
+Overview, graph and health endpoints
+valid
+M4 Eval harness
+20-23
+Benchmark, metrics, chunking, BM25, baselines
+Baseline numbers committed
+M5 Hybrid
+24-28
+Embeddings, hybrid retrieval, graph expansion,
+ablations
+Ablation table on held-out split; ADR
+written
+M6 Answers
+29-34
+LLM adapter, investigator, verifier, /ask, answer
+eval, red team
+Verified claims; abstention and
+red-team results published
+M7 Impact
+35-36
+Tiered impact, history-based validation
+Per-tier precision/recall reported
+M8 UI
+37-42
+Next.js app, all screens, static demo bundle
+Demo works with backend off
+M9 Reach + release
+43-52
+TS support, revision diff, CLI, MCP, Action,
+hardening, deploy, docs
+v1.0.0 tagged; README with results
+
+REPOPILOT V2 / IMPLEMENTATION SPECIFICATION
+PAGE 12
+Key risks
+Risk
+Mitigation
+Scope creep
+Python only until eval harness exists; defer ZIP, accounts, Postgres; ship v1.0 before the
+1.x list
+Noisy call graph
+Resolver with per-method precision; REFERENCES kept separate from CALLS
+Verifier mistaken for a truth oracle
+Document what it proves; add sampled human rubric
+Overfitting retrieval to your questions
+Dev/held-out split; targets committed before held-out run
+Dynamic-language blind spots
+Label static inference; show coverage; failure gallery
+Prompt injection / secret leakage
+Data-only treatment, read-only tools, redaction, red-team suite
+Huge repositories
+Hard limits, curated list, pre-indexed demo
+Free host sleeping or resetting disk
+Static bundle; rebuild-on-start; waking-up UI
+ HOW THIS STANDS OUT
+17. Portfolio packaging
+README order (top to bottom)
+1.One-sentence thesis and a 60 to 90 second GIF of an answer with verified badges and the investigation trace.
+2.Results table: ablation (retrieval), verifier statistics, impact precision/recall, red-team pass rate. Measured values
+only, with sample sizes.
+3.Link to the live static demo and the failure gallery.
+4.Architecture diagram and a short 'what is deterministic vs model-driven' note.
+5.Quick start, CLI and MCP usage.
+6.Limitations, supported languages and frameworks, security model.
+7.Links to ADRs and the case study.
+Architecture decision records
+ADR-0001 Python first; SQLite + FAISS single container
+ADR-0002 Tree-sitter plus a resolution layer, and why not an LLM-built graph
+ADR-0003 Hybrid retrieval chosen from ablation results
+ADR-0004 Claim verifier and what it does and does not prove
+ADR-0005 Revision pinning and citation binding
+ADR-0006 No execution of imported code; ZIP upload deferred
+Case study outline (blog post)
+1.The problem: code chat tools cite lines that do not say what they claim.
+2.Design: deterministic core, model at the edge, verifier in the middle.
+3.Evaluation: the ablation, what surprised you, where the simple baseline won.
+4.Failures: three honest failure cases and what they taught you.
+5.What you would build next.
+Release checklist
+Clean clone installs and runs with documented commands; CI green.
+Static demo works in a fresh browser with the backend off; empty, loading and error states exist.
+No credentials committed; all secrets are server-side environment variables.
+
+REPOPILOT V2 / IMPLEMENTATION SPECIFICATION
+PAGE 13
+Evaluation data, commands, actual metrics and limitations are documented and reproducible.
+Input validation, rate limits, redacted logging and graceful failure paths in place.
+Zero-execution test, red-team suite and citation-validity gate pass.
+v1.0.0 tagged with release notes. Demo data is labelled measured or illustrative.
+Next document
+Use RepoPilot_v2_Prompt_Pack.pdf (or the .md copy) to build this one push at a time. Commit this specification into the
+repository at docs/spec/ in step 01 so Claude can read it every session.
