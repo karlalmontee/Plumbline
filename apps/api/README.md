@@ -26,3 +26,18 @@ uvicorn plumbline.api.app:create_app --factory --reload   # run locally
 
 Every response carries an `X-Request-ID` header. Every error has the shape
 `{"error": {"code", "message", "request_id"}}`.
+
+## Configuration
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ALLOWED_HOSTS` | `github.com` | Comma-separated hosts accepted for repository URLs. Exact match only: no subdomains, IPs or ports. |
+
+## Repository URL rules (`plumbline.security.url_validator`)
+
+Only `https://<allowed-host>/<owner>/<repo>[.git][/]` is accepted; it is canonicalised to
+lower-case `https://<host>/<owner>/<repo>`. Rejected with a stable reason code: non-HTTPS schemes,
+userinfo, any explicit port, IP literals in any notation, lookalike or sub-domains, percent-encoding,
+backslashes, whitespace/control characters, query strings, fragments, dot segments and extra path
+segments. Before fetching, `ensure_public_resolution` requires every DNS answer to be globally
+routable (blocks loopback, private, link-local/metadata, CGNAT and reserved ranges).
