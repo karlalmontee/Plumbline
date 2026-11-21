@@ -15,6 +15,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
+from plumbline.security.secrets import is_secret_file
+
 DEFAULT_MAX_FILES = 10_000
 DEFAULT_MAX_FILE_BYTES = 1 * 1024 * 1024  # 1 MiB
 DEFAULT_MAX_TOTAL_BYTES = 50 * 1024 * 1024  # 50 MiB
@@ -193,6 +195,7 @@ class SkipReason(StrEnum):
     EXCLUDED_DIR = "excluded_dir"
     SYMLINK_ESCAPE = "symlink_escape"
     NOT_REGULAR_FILE = "not_regular_file"
+    SECRET_FILE = "secret_file"  # noqa: S105 - enum label, not a credential
     BINARY = "binary"
     GENERATED = "generated"
     OVERSIZE_FILE = "oversize_file"
@@ -396,6 +399,11 @@ def scan_snapshot(
                 file_to_read = entry_path
 
             lang = detect_language(rel)
+
+            # 2. Skip .env, private keys, and certificates before reading bytes.
+            if is_secret_file(rel):
+                skipped.append(SkippedFile(path=rel, reason=SkipReason.SECRET_FILE, language=lang))
+                continue
 
             try:
                 size = file_to_read.stat().st_size

@@ -13,6 +13,7 @@ from starlette.responses import JSONResponse
 from plumbline import __version__
 from plumbline.api.errors import ErrorCode, ErrorResponse, error_response, install_error_handlers
 from plumbline.api.request_id import RequestIDMiddleware
+from plumbline.security.secrets import install_secret_log_filter
 
 ReadinessCheck = Callable[[], bool]
 
@@ -35,6 +36,7 @@ def create_app(readiness_checks: dict[str, ReadinessCheck] | None = None) -> Fas
     (spec section 13); until then the app is ready as soon as it starts.
     """
     checks: dict[str, ReadinessCheck] = dict(readiness_checks or {})
+    install_secret_log_filter()
 
     app = FastAPI(
         title="Plumbline API",
