@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Iterator, Mapping
+import threading
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from typing import Any
 
@@ -63,6 +64,7 @@ def _row(row: sqlite3.Row | None, what: str, key: object) -> dict[str, Any]:
 class Store:
     def __init__(self, conn: sqlite3.Connection) -> None:
         self.conn = conn
+        self._lock = threading.RLock()
 
     # ----------------------------------------------------------------------------- helpers
 
@@ -71,13 +73,14 @@ class Store:
         marks = ", ".join("?" for _ in values)
         # Table and column names come from our own models, never from user input.
         sql = f"INSERT INTO {table} ({cols}) VALUES ({marks})"  # noqa: S608
-        with _integrity(), self.conn:
+        with self._lock, _integrity(), self.conn:
             cur = self.conn.execute(sql, tuple(values.values()))
         assert cur.lastrowid is not None  # noqa: S101 - sqlite always sets it on INSERT
         return cur.lastrowid
 
     def _get(self, table: str, row_id: int) -> dict[str, Any]:
-        row = self.conn.execute(f"SELECT * FROM {table} WHERE id = ?", (row_id,)).fetchone()  # noqa: S608
+        with self._lock:
+            row = self.conn.execute(f"SELECT * FROM {table} WHERE id = ?", (row_id,)).fetchone()  # noqa: S608
         return _row(row, table, row_id)
 
     # -------------------------------------------------------------------------- repositories
@@ -88,6 +91,13 @@ class Store:
     def get_repository(self, repository_id: int) -> Repository:
         return Repository.model_validate(self._get("repositories", repository_id))
 
+    def find_repository_by_url(self, canonical_url: str) -> Repository | None:
+        with self._lock:
+            row = self.conn.execute(
+                "SELECT * FROM repositories WHERE canonical_url = ?", (canonical_url,)
+            ).fetchone()
+        return None if row is None else Repository.model_validate(dict(row))
+
     # ----------------------------------------------------------------------------- revisions
 
     def add_revision(self, rev: RevisionIn) -> Revision:
@@ -97,15 +107,24 @@ class Store:
         return Revision.model_validate(self._get("revisions", revision_id))
 
     def find_revision(self, repository_id: int, commit_sha: str, config_hash: str) -> Revision:
-        row = self.conn.execute(
-            "SELECT * FROM revisions"
-            " WHERE repository_id = ? AND commit_sha = ? AND config_hash = ?",
-            (repository_id, commit_sha, config_hash),
-        ).fetchone()
-        return Revision.model_validate(_row(row, "revision", (repository_id, commit_sha)))
+        found = self.find_revision_or_none(repository_id, commit_sha, config_hash)
+        if found is None:
+            raise NotFoundError(f"revision {(repository_id, commit_sha)!r} not found")
+        return found
+
+    def find_revision_or_none(
+        self, repository_id: int, commit_sha: str, config_hash: str
+    ) -> Revision | None:
+        with self._lock:
+            row = self.conn.execute(
+                "SELECT * FROM revisions"
+                " WHERE repository_id = ? AND commit_sha = ? AND config_hash = ?",
+                (repository_id, commit_sha, config_hash),
+            ).fetchone()
+        return None if row is None else Revision.model_validate(dict(row))
 
     def set_revision_status(self, revision_id: int, status: RevisionStatus) -> Revision:
-        with _integrity(), self.conn:
+        with self._lock, _integrity(), self.conn:
             cur = self.conn.execute(
                 "UPDATE revisions SET status = ?,"
                 " indexed_at = CASE WHEN ? = 'ready'"
@@ -114,7 +133,7 @@ class Store:
                 (status.value, status.value, revision_id),
             )
         if cur.rowcount == 0:
-            raise NotFound(f"revisions {revision_id!r} not found")
+            raise NotFoundError(f"revisions {revision_id!r} not found")
         return self.get_revision(revision_id)
 
     # --------------------------------------------------------------------------------- files
@@ -126,10 +145,35 @@ class Store:
         return File.model_validate(self._get("files", file_id))
 
     def list_files(self, revision_id: int) -> list[File]:
-        rows = self.conn.execute(
-            "SELECT * FROM files WHERE revision_id = ? ORDER BY path", (revision_id,)
-        ).fetchall()
+        with self._lock:
+            rows = self.conn.execute(
+                "SELECT * FROM files WHERE revision_id = ? ORDER BY path", (revision_id,)
+            ).fetchall()
         return [File.model_validate(dict(r)) for r in rows]
+
+    def save_files_atomic(self, revision_id: int, files: Sequence[FileIn]) -> None:
+        """Replace all file records for ``revision_id`` in a single transaction."""
+        with self._lock, _integrity(), self.conn:
+            self.conn.execute("DELETE FROM files WHERE revision_id = ?", (revision_id,))
+            if files:
+                self.conn.executemany(
+                    "INSERT INTO files"
+                    " (revision_id, path, language, size_bytes, content_hash,"
+                    "  parse_status, skip_reason)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    [
+                        (
+                            f.revision_id,
+                            f.path,
+                            f.language,
+                            f.size_bytes,
+                            f.content_hash,
+                            None if f.parse_status is None else f.parse_status.value,
+                            f.skip_reason,
+                        )
+                        for f in files
+                    ],
+                )
 
     # ------------------------------------------------------------------------------- symbols
 
@@ -179,6 +223,18 @@ class Store:
         data["warnings"] = json.loads(data.pop("warnings_json"))
         return Job.model_validate(data)
 
+    def find_latest_job(self, revision_id: int) -> Job | None:
+        with self._lock:
+            row = self.conn.execute(
+                "SELECT * FROM jobs WHERE revision_id = ? ORDER BY id DESC LIMIT 1",
+                (revision_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        data = dict(row)
+        data["warnings"] = json.loads(data.pop("warnings_json"))
+        return Job.model_validate(data)
+
     def update_job(
         self,
         job_id: int,
@@ -189,28 +245,29 @@ class Store:
         warnings: list[str] | None = None,
         error: str | None = None,
     ) -> Job:
-        current = self.get_job(job_id)
-        updated = JobIn.model_validate(
-            {
-                "revision_id": current.revision_id,
-                "stage": current.stage if stage is None else stage,
-                "progress": current.progress if progress is None else progress,
-                "status": current.status if status is None else status,
-                "warnings": current.warnings if warnings is None else warnings,
-                "error": current.error if error is None else error,
-            }
-        )
-        with _integrity(), self.conn:
-            self.conn.execute(
-                "UPDATE jobs SET stage = ?, progress = ?, status = ?, warnings_json = ?,"
-                " error = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?",
-                (
-                    updated.stage,
-                    updated.progress,
-                    updated.status.value,
-                    json.dumps(updated.warnings),
-                    updated.error,
-                    job_id,
-                ),
+        with self._lock:
+            current = self.get_job(job_id)
+            updated = JobIn.model_validate(
+                {
+                    "revision_id": current.revision_id,
+                    "stage": current.stage if stage is None else stage,
+                    "progress": current.progress if progress is None else progress,
+                    "status": current.status if status is None else status,
+                    "warnings": current.warnings if warnings is None else warnings,
+                    "error": current.error if error is None else error,
+                }
             )
-        return self.get_job(job_id)
+            with _integrity(), self.conn:
+                self.conn.execute(
+                    "UPDATE jobs SET stage = ?, progress = ?, status = ?, warnings_json = ?,"
+                    " error = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?",
+                    (
+                        updated.stage,
+                        updated.progress,
+                        updated.status.value,
+                        json.dumps(updated.warnings),
+                        updated.error,
+                        job_id,
+                    ),
+                )
+            return self.get_job(job_id)

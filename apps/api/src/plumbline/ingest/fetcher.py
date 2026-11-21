@@ -333,6 +333,49 @@ class _Git:
 # ------------------------------------------------------------------------------- public API
 
 
+def resolve_remote_ref(
+    remote: str,
+    ref: str | None = None,
+    *,
+    allowed_protocol: str = "https",
+    limits: FetchLimits | None = None,
+    work_root: Path | None = None,
+    git_cmd: Sequence[str] = ("git",),
+) -> str:
+    """Resolve ``ref`` (default: ``HEAD``) on ``remote`` to a 40-char commit SHA without cloning.
+
+    If ``ref`` is already a 40-char lowercase commit SHA it is returned directly.
+    """
+    if not re.fullmatch(r"[a-z]+", allowed_protocol) or not remote.startswith(
+        f"{allowed_protocol}://"
+    ):
+        raise FetchError(FetchFailure.INVALID_REMOTE, "Remote does not use the allowed protocol.")
+    wanted = "HEAD" if ref is None else validate_ref(ref)
+    if SHA_RE.fullmatch(wanted):
+        return wanted
+
+    limits = limits or FetchLimits.from_env()
+    base_dir = Path(tempfile.mkdtemp(prefix="plumbline-ls-", dir=work_root))
+    try:
+        git = _Git(git_cmd, base_dir, allowed_protocol, limits)
+        out = git.run("ls-remote", "--end-of-options", remote, wanted)
+    finally:
+        _remove_tree(base_dir)
+
+    candidates: list[tuple[str, str]] = []
+    for line in out.splitlines():
+        parts = line.split("\t", 1)
+        if len(parts) == 2 and SHA_RE.fullmatch(parts[0].strip()):
+            candidates.append((parts[0].strip(), parts[1].strip()))
+    if not candidates:
+        raise FetchError(FetchFailure.REF_NOT_FOUND, "Ref not found in the remote repository.")
+    # Prefer peeled tag commit (refs/tags/v1^{}) when present.
+    for sha, refname in candidates:
+        if refname.endswith("^{}"):
+            return sha
+    return candidates[0][0]
+
+
 @contextmanager
 def fetch_from(
     remote: str,

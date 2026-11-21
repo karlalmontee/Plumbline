@@ -13,6 +13,11 @@ from starlette.responses import JSONResponse
 from plumbline import __version__
 from plumbline.api.errors import ErrorCode, ErrorResponse, error_response, install_error_handlers
 from plumbline.api.request_id import RequestIDMiddleware
+from plumbline.api.routes_ingest import build_ingest_router
+from plumbline.db.connection import apply_migrations, connect
+from plumbline.db.store import Store
+from plumbline.ingest.pipeline import IndexingService
+from plumbline.security.secrets import install_secret_log_filter
 
 ReadinessCheck = Callable[[], bool]
 
@@ -27,7 +32,12 @@ class ReadyResponse(BaseModel):
     checks: dict[str, bool]
 
 
-def create_app(readiness_checks: dict[str, ReadinessCheck] | None = None) -> FastAPI:
+def create_app(
+    readiness_checks: dict[str, ReadinessCheck] | None = None,
+    *,
+    store: Store | None = None,
+    indexing_service: IndexingService | None = None,
+) -> FastAPI:
     """Build the API.
 
     ``readiness_checks`` maps a check name to a zero-argument callable. ``/ready`` returns 200 only
@@ -35,6 +45,13 @@ def create_app(readiness_checks: dict[str, ReadinessCheck] | None = None) -> Fas
     (spec section 13); until then the app is ready as soon as it starts.
     """
     checks: dict[str, ReadinessCheck] = dict(readiness_checks or {})
+    install_secret_log_filter()
+
+    if store is None:
+        conn = connect(":memory:")
+        apply_migrations(conn)
+        store = Store(conn)
+    indexer = indexing_service or IndexingService(store)
 
     app = FastAPI(
         title="Plumbline API",
@@ -43,6 +60,7 @@ def create_app(readiness_checks: dict[str, ReadinessCheck] | None = None) -> Fas
     )
     app.add_middleware(RequestIDMiddleware)
     install_error_handlers(app)
+    app.include_router(build_ingest_router(store, indexer))
 
     @app.get("/health", response_model=HealthResponse, tags=["ops"])
     def health() -> HealthResponse:
