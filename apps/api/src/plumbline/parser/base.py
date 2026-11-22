@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
-from plumbline.db.models import SymbolKind
+from plumbline.db.models import ParseStatus, SymbolKind
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,6 +57,10 @@ class ParseResult:
     imports: tuple[ParsedImport, ...] = ()
     dunder_all: tuple[str, ...] | None = None
     has_errors: bool = False
+    parse_status: ParseStatus = ParseStatus.OK
+    line_count: int = 0
+    error_count: int = 0
+    error_message: str | None = None
 
 
 class LanguageParser(Protocol):

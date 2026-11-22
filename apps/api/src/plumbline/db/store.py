@@ -24,6 +24,8 @@ from plumbline.db.models import (
     Job,
     JobIn,
     JobStatus,
+    ParserCoverage,
+    ParseStatus,
     Repository,
     RepositoryIn,
     Revision,
@@ -100,11 +102,23 @@ class Store:
 
     # ----------------------------------------------------------------------------- revisions
 
+    @staticmethod
+    def _decode_revision(data: dict[str, Any]) -> Revision:
+        raw_cov = data.pop("parser_coverage_json", None)
+        data["parser_coverage"] = None if raw_cov is None else json.loads(raw_cov)
+        return Revision.model_validate(data)
+
     def add_revision(self, rev: RevisionIn) -> Revision:
-        return self.get_revision(self._insert("revisions", rev.model_dump(mode="json")))
+        values = rev.model_dump(mode="json", exclude={"parser_coverage"})
+        values["parser_coverage_json"] = (
+            None
+            if rev.parser_coverage is None
+            else json.dumps(rev.parser_coverage.model_dump(mode="json"))
+        )
+        return self.get_revision(self._insert("revisions", values))
 
     def get_revision(self, revision_id: int) -> Revision:
-        return Revision.model_validate(self._get("revisions", revision_id))
+        return self._decode_revision(self._get("revisions", revision_id))
 
     def find_revision(self, repository_id: int, commit_sha: str, config_hash: str) -> Revision:
         found = self.find_revision_or_none(repository_id, commit_sha, config_hash)
@@ -121,7 +135,7 @@ class Store:
                 " WHERE repository_id = ? AND commit_sha = ? AND config_hash = ?",
                 (repository_id, commit_sha, config_hash),
             ).fetchone()
-        return None if row is None else Revision.model_validate(dict(row))
+        return None if row is None else self._decode_revision(dict(row))
 
     def set_revision_status(self, revision_id: int, status: RevisionStatus) -> Revision:
         with self._lock, _integrity(), self.conn:
@@ -131,6 +145,17 @@ class Store:
                 "   THEN strftime('%Y-%m-%dT%H:%M:%fZ', 'now') ELSE indexed_at END"
                 " WHERE id = ?",
                 (status.value, status.value, revision_id),
+            )
+        if cur.rowcount == 0:
+            raise NotFoundError(f"revisions {revision_id!r} not found")
+        return self.get_revision(revision_id)
+
+    def set_revision_parser_coverage(self, revision_id: int, coverage: ParserCoverage) -> Revision:
+        payload = json.dumps(coverage.model_dump(mode="json"))
+        with self._lock, _integrity(), self.conn:
+            cur = self.conn.execute(
+                "UPDATE revisions SET parser_coverage_json = ? WHERE id = ?",
+                (payload, revision_id),
             )
         if cur.rowcount == 0:
             raise NotFoundError(f"revisions {revision_id!r} not found")
@@ -174,6 +199,18 @@ class Store:
                         for f in files
                     ],
                 )
+
+    def update_file_parse_statuses(
+        self, revision_id: int, statuses: Mapping[str, ParseStatus]
+    ) -> None:
+        """Persist per-file parse_status values for ``revision_id`` in one transaction."""
+        if not statuses:
+            return
+        with self._lock, _integrity(), self.conn:
+            self.conn.executemany(
+                "UPDATE files SET parse_status = ? WHERE revision_id = ? AND path = ?",
+                [(status.value, revision_id, path) for path, status in statuses.items()],
+            )
 
     # ------------------------------------------------------------------------------- symbols
 

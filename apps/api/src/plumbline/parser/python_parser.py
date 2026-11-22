@@ -13,7 +13,7 @@ import re
 import tree_sitter
 import tree_sitter_python
 
-from plumbline.db.models import SymbolKind
+from plumbline.db.models import ParseStatus, SymbolKind
 from plumbline.parser.base import ParsedImport, ParsedSymbol, ParseResult
 
 _PY_LANGUAGE = tree_sitter.Language(tree_sitter_python.language())
@@ -90,6 +90,28 @@ def _line_span(node: tree_sitter.Node) -> tuple[int, int]:
     return start_line, max(start_line, end_line)
 
 
+def _count_syntax_errors(root: tree_sitter.Node) -> int:
+    """Iteratively count Tree-sitter ERROR and MISSING nodes in the tree."""
+    if not root.has_error:
+        return 0
+    count = 0
+    stack: list[tree_sitter.Node] = [root]
+    while stack:
+        node = stack.pop()
+        if node.type == "ERROR" or node.is_missing:
+            count += 1
+        if node.has_error:
+            stack.extend(node.children)
+    return count
+
+
+def _has_valid_top_level_statement(root: tree_sitter.Node) -> bool:
+    return any(
+        child.type not in ("ERROR", "comment") and not child.has_error and not child.is_missing
+        for child in root.named_children
+    )
+
+
 class PythonTreeSitterParser:
     """Tree-sitter parser adapter for Python source files."""
 
@@ -98,12 +120,31 @@ class PythonTreeSitterParser:
         return "python"
 
     def parse(self, path: str, source: bytes) -> ParseResult:
+        mod_name = module_name_from_path(path)
+        line_count = len(source.splitlines())
+        try:
+            return self._parse_impl(path, mod_name, source, line_count)
+        except Exception as exc:
+            return ParseResult(
+                path=path,
+                language=self.language,
+                module_name=mod_name,
+                symbols=(),
+                imports=(),
+                dunder_all=None,
+                has_errors=True,
+                parse_status=ParseStatus.FAILED,
+                line_count=line_count,
+                error_count=1,
+                error_message=f"{type(exc).__name__}: {exc}",
+            )
+
+    def _parse_impl(self, path: str, mod_name: str, source: bytes, line_count: int) -> ParseResult:
         parser = tree_sitter.Parser(_PY_LANGUAGE)
         tree = parser.parse(source)
         root = tree.root_node
-        mod_name = module_name_from_path(path)
 
-        total_lines = max(1, len(source.splitlines()))
+        total_lines = max(1, line_count)
         symbols: list[ParsedSymbol] = [
             ParsedSymbol(
                 name=mod_name.rsplit(".", 1)[-1],
@@ -126,6 +167,18 @@ class PythonTreeSitterParser:
             imports_out=imports,
         )
 
+        error_count = _count_syntax_errors(root)
+        has_errors = bool(root.has_error) or error_count > 0
+        if not has_errors:
+            parse_status = ParseStatus.OK
+        elif len(symbols) > 1 or len(imports) > 0 or _has_valid_top_level_statement(root):
+            parse_status = ParseStatus.PARTIAL
+        else:
+            parse_status = ParseStatus.FAILED
+            symbols = []
+            imports = []
+            dunder_all = None
+
         return ParseResult(
             path=path,
             language=self.language,
@@ -133,7 +186,10 @@ class PythonTreeSitterParser:
             symbols=tuple(symbols),
             imports=tuple(imports),
             dunder_all=dunder_all,
-            has_errors=bool(root.has_error),
+            has_errors=has_errors,
+            parse_status=parse_status,
+            line_count=line_count,
+            error_count=error_count,
         )
 
     def _walk_container(
@@ -171,6 +227,7 @@ class PythonTreeSitterParser:
                 "match_statement",
                 "case_clause",
                 "block",
+                "ERROR",
             ):
                 self._walk_container(child, source, scope_parts, enclosing_kind, out, imports_out)
 
@@ -216,12 +273,16 @@ class PythonTreeSitterParser:
         imports_out: list[ParsedImport],
     ) -> None:
         name_node = defn.child_by_field_name("name")
-        if name_node is None:
+        if name_node is None or name_node.is_missing or name_node.has_error:
             return
-        name = _node_text(name_node, source)
+        name = _node_text(name_node, source).strip()
+        if not name.isidentifier():
+            return
+        body = defn.child_by_field_name("body")
+        if body is None or body.is_missing:
+            return
         parent_qname = ".".join(scope_parts)
         qname = f"{parent_qname}.{name}"
-        body = defn.child_by_field_name("body")
         start_line, end_line = _line_span(span_node)
 
         out.append(
@@ -254,12 +315,19 @@ class PythonTreeSitterParser:
         imports_out: list[ParsedImport],
     ) -> None:
         name_node = defn.child_by_field_name("name")
-        if name_node is None:
+        if name_node is None or name_node.is_missing or name_node.has_error:
             return
-        name = _node_text(name_node, source)
+        name = _node_text(name_node, source).strip()
+        if not name.isidentifier():
+            return
+        params = defn.child_by_field_name("parameters")
+        if params is None or params.is_missing or params.has_error:
+            return
+        body = defn.child_by_field_name("body")
+        if body is None or body.is_missing:
+            return
         parent_qname = ".".join(scope_parts)
         qname = f"{parent_qname}.{name}"
-        body = defn.child_by_field_name("body")
         start_line, end_line = _line_span(span_node)
         kind = SymbolKind.METHOD if enclosing_kind is SymbolKind.CLASS else SymbolKind.FUNCTION
 
@@ -285,33 +353,43 @@ def _extract_import_statement(node: tree_sitter.Node, source: bytes) -> list[Par
     start_line, end_line = _line_span(node)
     found: list[ParsedImport] = []
     for child in node.named_children:
+        if child.is_missing or child.has_error or child.type == "ERROR":
+            continue
         if child.type == "dotted_name":
-            found.append(
-                ParsedImport(
-                    kind="import",
-                    module=_node_text(child, source).strip(),
-                    name=None,
-                    alias=None,
-                    level=0,
-                    start_line=start_line,
-                    end_line=end_line,
-                )
-            )
-        elif child.type == "aliased_import":
-            name_node = child.child_by_field_name("name")
-            alias_node = child.child_by_field_name("alias")
-            if name_node is not None:
+            mod_text = _node_text(child, source).strip()
+            if mod_text:
                 found.append(
                     ParsedImport(
                         kind="import",
-                        module=_node_text(name_node, source).strip(),
+                        module=mod_text,
                         name=None,
-                        alias=_node_text(alias_node, source).strip() if alias_node else None,
+                        alias=None,
                         level=0,
                         start_line=start_line,
                         end_line=end_line,
                     )
                 )
+        elif child.type == "aliased_import":
+            name_node = child.child_by_field_name("name")
+            alias_node = child.child_by_field_name("alias")
+            if name_node is not None and not name_node.is_missing:
+                mod_text = _node_text(name_node, source).strip()
+                if mod_text:
+                    found.append(
+                        ParsedImport(
+                            kind="import",
+                            module=mod_text,
+                            name=None,
+                            alias=(
+                                _node_text(alias_node, source).strip()
+                                if alias_node and not alias_node.is_missing
+                                else None
+                            ),
+                            level=0,
+                            start_line=start_line,
+                            end_line=end_line,
+                        )
+                    )
     return found
 
 
@@ -320,7 +398,7 @@ def _extract_import_from_statement(node: tree_sitter.Node, source: bytes) -> lis
     mod_node = node.child_by_field_name("module_name")
     level = 0
     module: str | None = None
-    if mod_node is not None:
+    if mod_node is not None and not mod_node.is_missing and not mod_node.has_error:
         if mod_node.type == "relative_import":
             for part in mod_node.named_children:
                 if part.type == "import_prefix":
@@ -338,6 +416,8 @@ def _extract_import_from_statement(node: tree_sitter.Node, source: bytes) -> lis
             continue
         if not seen_import_kw or not child.is_named:
             continue
+        if child.is_missing or child.has_error or child.type == "ERROR":
+            continue
         if child.type == "wildcard_import":
             found.append(
                 ParsedImport(
@@ -351,32 +431,40 @@ def _extract_import_from_statement(node: tree_sitter.Node, source: bytes) -> lis
                 )
             )
         elif child.type == "dotted_name":
-            found.append(
-                ParsedImport(
-                    kind="from",
-                    module=module,
-                    name=_node_text(child, source).strip(),
-                    alias=None,
-                    level=level,
-                    start_line=start_line,
-                    end_line=end_line,
-                )
-            )
-        elif child.type == "aliased_import":
-            name_node = child.child_by_field_name("name")
-            alias_node = child.child_by_field_name("alias")
-            if name_node is not None:
+            sym_name = _node_text(child, source).strip()
+            if sym_name:
                 found.append(
                     ParsedImport(
                         kind="from",
                         module=module,
-                        name=_node_text(name_node, source).strip(),
-                        alias=_node_text(alias_node, source).strip() if alias_node else None,
+                        name=sym_name,
+                        alias=None,
                         level=level,
                         start_line=start_line,
                         end_line=end_line,
                     )
                 )
+        elif child.type == "aliased_import":
+            name_node = child.child_by_field_name("name")
+            alias_node = child.child_by_field_name("alias")
+            if name_node is not None and not name_node.is_missing:
+                sym_name = _node_text(name_node, source).strip()
+                if sym_name:
+                    found.append(
+                        ParsedImport(
+                            kind="from",
+                            module=module,
+                            name=sym_name,
+                            alias=(
+                                _node_text(alias_node, source).strip()
+                                if alias_node and not alias_node.is_missing
+                                else None
+                            ),
+                            level=level,
+                            start_line=start_line,
+                            end_line=end_line,
+                        )
+                    )
     return found
 
 
