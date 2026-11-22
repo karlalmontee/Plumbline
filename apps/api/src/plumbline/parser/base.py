@@ -3,9 +3,31 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Literal, Protocol
 
 from plumbline.db.models import SymbolKind
+
+
+@dataclass(frozen=True, slots=True)
+class ParsedImport:
+    """A single import binding extracted from a source file."""
+
+    kind: Literal["import", "from"]
+    module: str | None
+    name: str | None
+    alias: str | None = None
+    level: int = 0
+    start_line: int = 1
+    end_line: int = 1
+
+    @property
+    def local_name(self) -> str:
+        """The identifier bound in the importing module's namespace."""
+        if self.alias:
+            return self.alias
+        if self.kind == "from":
+            return self.name or ""
+        return (self.module or "").split(".", 1)[0]
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,6 +54,8 @@ class ParseResult:
     language: str
     module_name: str
     symbols: tuple[ParsedSymbol, ...]
+    imports: tuple[ParsedImport, ...] = ()
+    dunder_all: tuple[str, ...] | None = None
     has_errors: bool = False
 
 

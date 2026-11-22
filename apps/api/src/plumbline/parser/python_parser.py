@@ -14,7 +14,7 @@ import tree_sitter
 import tree_sitter_python
 
 from plumbline.db.models import SymbolKind
-from plumbline.parser.base import ParsedSymbol, ParseResult
+from plumbline.parser.base import ParsedImport, ParsedSymbol, ParseResult
 
 _PY_LANGUAGE = tree_sitter.Language(tree_sitter_python.language())
 _STRING_PREFIX_RE = re.compile(r"^[rRuUbBfF]{0,2}")
@@ -114,6 +114,8 @@ class PythonTreeSitterParser:
                 docstring=_extract_docstring(root, source),
             )
         ]
+        imports: list[ParsedImport] = []
+        dunder_all = _extract_dunder_all(root, source)
 
         self._walk_container(
             container=root,
@@ -121,6 +123,7 @@ class PythonTreeSitterParser:
             scope_parts=[mod_name],
             enclosing_kind=SymbolKind.MODULE,
             out=symbols,
+            imports_out=imports,
         )
 
         return ParseResult(
@@ -128,6 +131,8 @@ class PythonTreeSitterParser:
             language=self.language,
             module_name=mod_name,
             symbols=tuple(symbols),
+            imports=tuple(imports),
+            dunder_all=dunder_all,
             has_errors=bool(root.has_error),
         )
 
@@ -138,14 +143,21 @@ class PythonTreeSitterParser:
         scope_parts: list[str],
         enclosing_kind: SymbolKind,
         out: list[ParsedSymbol],
+        imports_out: list[ParsedImport],
     ) -> None:
         for child in container.named_children:
-            if child.type == "decorated_definition":
-                self._handle_decorated(child, source, scope_parts, enclosing_kind, out)
+            if child.type == "import_statement":
+                imports_out.extend(_extract_import_statement(child, source))
+            elif child.type == "import_from_statement":
+                imports_out.extend(_extract_import_from_statement(child, source))
+            elif child.type == "decorated_definition":
+                self._handle_decorated(child, source, scope_parts, enclosing_kind, out, imports_out)
             elif child.type == "class_definition":
-                self._handle_class(child, child, (), source, scope_parts, out)
+                self._handle_class(child, child, (), source, scope_parts, out, imports_out)
             elif child.type == "function_definition":
-                self._handle_function(child, child, (), source, scope_parts, enclosing_kind, out)
+                self._handle_function(
+                    child, child, (), source, scope_parts, enclosing_kind, out, imports_out
+                )
             elif child.type in (
                 "if_statement",
                 "elif_clause",
@@ -160,7 +172,7 @@ class PythonTreeSitterParser:
                 "case_clause",
                 "block",
             ):
-                self._walk_container(child, source, scope_parts, enclosing_kind, out)
+                self._walk_container(child, source, scope_parts, enclosing_kind, out, imports_out)
 
     def _handle_decorated(
         self,
@@ -169,6 +181,7 @@ class PythonTreeSitterParser:
         scope_parts: list[str],
         enclosing_kind: SymbolKind,
         out: list[ParsedSymbol],
+        imports_out: list[ParsedImport],
     ) -> None:
         decorators = tuple(
             _node_text(c, source).strip() for c in wrapper.named_children if c.type == "decorator"
@@ -177,10 +190,19 @@ class PythonTreeSitterParser:
         if definition is None:
             return
         if definition.type == "class_definition":
-            self._handle_class(wrapper, definition, decorators, source, scope_parts, out)
+            self._handle_class(
+                wrapper, definition, decorators, source, scope_parts, out, imports_out
+            )
         elif definition.type == "function_definition":
             self._handle_function(
-                wrapper, definition, decorators, source, scope_parts, enclosing_kind, out
+                wrapper,
+                definition,
+                decorators,
+                source,
+                scope_parts,
+                enclosing_kind,
+                out,
+                imports_out,
             )
 
     def _handle_class(
@@ -191,6 +213,7 @@ class PythonTreeSitterParser:
         source: bytes,
         scope_parts: list[str],
         out: list[ParsedSymbol],
+        imports_out: list[ParsedImport],
     ) -> None:
         name_node = defn.child_by_field_name("name")
         if name_node is None:
@@ -215,7 +238,9 @@ class PythonTreeSitterParser:
             )
         )
         if body is not None:
-            self._walk_container(body, source, [*scope_parts, name], SymbolKind.CLASS, out)
+            self._walk_container(
+                body, source, [*scope_parts, name], SymbolKind.CLASS, out, imports_out
+            )
 
     def _handle_function(
         self,
@@ -226,6 +251,7 @@ class PythonTreeSitterParser:
         scope_parts: list[str],
         enclosing_kind: SymbolKind,
         out: list[ParsedSymbol],
+        imports_out: list[ParsedImport],
     ) -> None:
         name_node = defn.child_by_field_name("name")
         if name_node is None:
@@ -252,4 +278,127 @@ class PythonTreeSitterParser:
             )
         )
         if body is not None:
-            self._walk_container(body, source, [*scope_parts, name], kind, out)
+            self._walk_container(body, source, [*scope_parts, name], kind, out, imports_out)
+
+
+def _extract_import_statement(node: tree_sitter.Node, source: bytes) -> list[ParsedImport]:
+    start_line, end_line = _line_span(node)
+    found: list[ParsedImport] = []
+    for child in node.named_children:
+        if child.type == "dotted_name":
+            found.append(
+                ParsedImport(
+                    kind="import",
+                    module=_node_text(child, source).strip(),
+                    name=None,
+                    alias=None,
+                    level=0,
+                    start_line=start_line,
+                    end_line=end_line,
+                )
+            )
+        elif child.type == "aliased_import":
+            name_node = child.child_by_field_name("name")
+            alias_node = child.child_by_field_name("alias")
+            if name_node is not None:
+                found.append(
+                    ParsedImport(
+                        kind="import",
+                        module=_node_text(name_node, source).strip(),
+                        name=None,
+                        alias=_node_text(alias_node, source).strip() if alias_node else None,
+                        level=0,
+                        start_line=start_line,
+                        end_line=end_line,
+                    )
+                )
+    return found
+
+
+def _extract_import_from_statement(node: tree_sitter.Node, source: bytes) -> list[ParsedImport]:
+    start_line, end_line = _line_span(node)
+    mod_node = node.child_by_field_name("module_name")
+    level = 0
+    module: str | None = None
+    if mod_node is not None:
+        if mod_node.type == "relative_import":
+            for part in mod_node.named_children:
+                if part.type == "import_prefix":
+                    level = _node_text(part, source).count(".")
+                elif part.type == "dotted_name":
+                    module = _node_text(part, source).strip()
+        elif mod_node.type == "dotted_name":
+            module = _node_text(mod_node, source).strip()
+
+    found: list[ParsedImport] = []
+    seen_import_kw = False
+    for child in node.children:
+        if child.type == "import":
+            seen_import_kw = True
+            continue
+        if not seen_import_kw or not child.is_named:
+            continue
+        if child.type == "wildcard_import":
+            found.append(
+                ParsedImport(
+                    kind="from",
+                    module=module,
+                    name="*",
+                    alias=None,
+                    level=level,
+                    start_line=start_line,
+                    end_line=end_line,
+                )
+            )
+        elif child.type == "dotted_name":
+            found.append(
+                ParsedImport(
+                    kind="from",
+                    module=module,
+                    name=_node_text(child, source).strip(),
+                    alias=None,
+                    level=level,
+                    start_line=start_line,
+                    end_line=end_line,
+                )
+            )
+        elif child.type == "aliased_import":
+            name_node = child.child_by_field_name("name")
+            alias_node = child.child_by_field_name("alias")
+            if name_node is not None:
+                found.append(
+                    ParsedImport(
+                        kind="from",
+                        module=module,
+                        name=_node_text(name_node, source).strip(),
+                        alias=_node_text(alias_node, source).strip() if alias_node else None,
+                        level=level,
+                        start_line=start_line,
+                        end_line=end_line,
+                    )
+                )
+    return found
+
+
+def _extract_dunder_all(root: tree_sitter.Node, source: bytes) -> tuple[str, ...] | None:
+    """Extract static ``__all__ = [...]`` or ``__all__ = (...)`` string names at module level."""
+    for child in root.named_children:
+        if child.type != "expression_statement" or child.named_child_count != 1:
+            continue
+        expr = child.named_children[0]
+        if expr.type != "assignment":
+            continue
+        left = expr.child_by_field_name("left")
+        right = expr.child_by_field_name("right")
+        if left is None or right is None or _node_text(left, source).strip() != "__all__":
+            continue
+        if right.type not in ("list", "tuple"):
+            return None
+        names: list[str] = []
+        for elem in right.named_children:
+            if elem.type == "string":
+                val = _unquote_string_literal(_node_text(elem, source))
+                if val is not None:
+                    names.append(val)
+        return tuple(names)
+    return None
