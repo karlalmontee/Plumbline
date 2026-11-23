@@ -13,6 +13,7 @@ from starlette.responses import JSONResponse
 from plumbline import __version__
 from plumbline.api.errors import ErrorCode, ErrorResponse, error_response, install_error_handlers
 from plumbline.api.request_id import RequestIDMiddleware
+from plumbline.api.routes_graph import build_graph_router
 from plumbline.api.routes_ingest import build_ingest_router
 from plumbline.db.connection import apply_migrations, connect
 from plumbline.db.store import Store
@@ -61,6 +62,7 @@ def create_app(
     app.add_middleware(RequestIDMiddleware)
     install_error_handlers(app)
     app.include_router(build_ingest_router(store, indexer))
+    app.include_router(build_graph_router(store))
 
     @app.get("/health", response_model=HealthResponse, tags=["ops"])
     def health() -> HealthResponse:
