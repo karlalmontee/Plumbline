@@ -11,6 +11,7 @@ license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
+    "networkx>=3.3",
     "pydantic>=2.7",
     "pyyaml>=6.0",
     "tree-sitter>=0.23",
@@ -25,6 +26,7 @@ dev = [
     "pytest>=8.0",
     "ruff>=0.6",
     "types-PyYAML>=6.0",
+    "types-networkx>=3.3",
 ]
 
 [tool.hatch.build.targets.wheel]
