@@ -42,6 +42,7 @@ data/indexes/
 
 # --- Local working data ---
 data/snapshots/
+eval/.cache/
 tmp/
 
 # --- OS / editors ---

@@ -1,0 +1,31 @@
+version: 1
+repos:
+  - name: flask
+    canonical_url: https://github.com/pallets/flask
+    commit_sha: 2efaec117637fa51c6c53588899002def7eee37a
+    ref_label: "3.1.0"
+    selected: true
+    rationale: >
+      Compact, idiomatic Python web framework (~25 core modules) with rich routing,
+      blueprint registration, context locals, and CLI entry points — ideal first
+      benchmark for Plumbline's Python parser, route extractor, and call graph.
+
+  - name: httpx
+    canonical_url: https://github.com/encode/httpx
+    commit_sha: 26d48e0634e6ee9cdc0533996db289ce4b430177
+    ref_label: "0.28.1"
+    selected: false
+    rationale: >
+      Well-typed Python HTTP client with clean layering (Client/AsyncClient,
+      transports, auth flows, models, exceptions) and strong inheritance/call-graph
+      structure for retrieval and impact-analysis ablations.
+
+  - name: click
+    canonical_url: https://github.com/pallets/click
+    commit_sha: d4ecb8a89a52ad3faacf3f1c65065d08c1d11c14
+    ref_label: "8.1.8"
+    selected: false
+    rationale: >
+      Self-contained Python CLI framework with decorator-driven command hierarchies,
+      parameter types, and formatting utilities — fast to index offline and easy to
+      verify citations by hand.
