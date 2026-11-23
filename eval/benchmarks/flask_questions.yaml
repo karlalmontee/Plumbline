@@ -1,0 +1,249 @@
+version: 1
+repo_name: flask
+canonical_url: https://github.com/pallets/flask
+commit_sha: 2efaec117637fa51c6c53588899002def7eee37a
+description: >
+  15 starter benchmark questions for pallets/flask @ 3.1.0 (10 dev, 5 test; 11 answerable,
+  4 unanswerable). Every expected citation span is marked needs_review: true for manual
+  verification against the pinned source checkout.
+
+questions:
+  # =========================================================================
+  # DEV SPLIT (10 questions: 8 answerable, 2 unanswerable)
+  # =========================================================================
+  - id: flask-dev-01
+    split: dev
+    answerable: true
+    category: routing
+    question: "How does Flask.add_url_rule register a URL rule and attach a view function?"
+    expected_files:
+      - src/flask/sansio/app.py
+    expected_symbols:
+      - flask.sansio.app.App.add_url_rule
+    required_citation_spans:
+      - path: src/flask/sansio/app.py
+        start_line: 600
+        end_line: 670
+        symbol: flask.sansio.app.App.add_url_rule
+        needs_review: true
+    notes: "Draft span; verify exact line numbers in pallets/flask 3.1.0."
+
+  - id: flask-dev-02
+    split: dev
+    answerable: true
+    category: request_lifecycle
+    question: "Where does Flask.full_dispatch_request run before_request hooks and dispatch the request?"
+    expected_files:
+      - src/flask/app.py
+    expected_symbols:
+      - flask.app.Flask.full_dispatch_request
+      - flask.app.Flask.preprocess_request
+      - flask.app.Flask.dispatch_request
+    required_citation_spans:
+      - path: src/flask/app.py
+        start_line: 860
+        end_line: 925
+        symbol: flask.app.Flask.full_dispatch_request
+        needs_review: true
+    notes: "Draft span; verify exact line numbers in pallets/flask 3.1.0."
+
+  - id: flask-dev-03
+    split: dev
+    answerable: true
+    category: blueprints
+    question: "How does Blueprint.register defer state callbacks onto the Flask application?"
+    expected_files:
+      - src/flask/sansio/blueprints.py
+    expected_symbols:
+      - flask.sansio.blueprints.Blueprint.register
+      - flask.sansio.blueprints.Blueprint.make_setup_state
+    required_citation_spans:
+      - path: src/flask/sansio/blueprints.py
+        start_line: 530
+        end_line: 620
+        symbol: flask.sansio.blueprints.Blueprint.register
+        needs_review: true
+    notes: "Draft span; verify exact line numbers in pallets/flask 3.1.0."
+
+  - id: flask-dev-04
+    split: dev
+    answerable: true
+    category: context
+    question: "How does RequestContext.push manage the app context and request context stacks?"
+    expected_files:
+      - src/flask/ctx.py
+    expected_symbols:
+      - flask.ctx.RequestContext.push
+    required_citation_spans:
+      - path: src/flask/ctx.py
+        start_line: 350
+        end_line: 430
+        symbol: flask.ctx.RequestContext.push
+        needs_review: true
+    notes: "Draft span; verify exact line numbers in pallets/flask 3.1.0."
+
+  - id: flask-dev-05
+    split: dev
+    answerable: true
+    category: config
+    question: "How does Config.from_prefixed_env load environment variables into Flask configuration?"
+    expected_files:
+      - src/flask/config.py
+    expected_symbols:
+      - flask.config.Config.from_prefixed_env
+    required_citation_spans:
+      - path: src/flask/config.py
+        start_line: 130
+        end_line: 195
+        symbol: flask.config.Config.from_prefixed_env
+        needs_review: true
+    notes: "Draft span; verify exact line numbers in pallets/flask 3.1.0."
+
+  - id: flask-dev-06
+    split: dev
+    answerable: true
+    category: sessions
+    question: "How does SecureCookieSessionInterface sign and verify session cookies?"
+    expected_files:
+      - src/flask/sessions.py
+    expected_symbols:
+      - flask.sessions.SecureCookieSessionInterface.get_signing_serializer
+      - flask.sessions.SecureCookieSessionInterface.open_session
+      - flask.sessions.SecureCookieSessionInterface.save_session
+    required_citation_spans:
+      - path: src/flask/sessions.py
+        start_line: 300
+        end_line: 390
+        symbol: flask.sessions.SecureCookieSessionInterface
+        needs_review: true
+    notes: "Draft span; verify exact line numbers in pallets/flask 3.1.0."
+
+  - id: flask-dev-07
+    split: dev
+    answerable: true
+    category: templating
+    question: "What does render_template do to look up and render a Jinja template?"
+    expected_files:
+      - src/flask/templating.py
+    expected_symbols:
+      - flask.templating.render_template
+      - flask.templating._render
+    required_citation_spans:
+      - path: src/flask/templating.py
+        start_line: 120
+        end_line: 165
+        symbol: flask.templating.render_template
+        needs_review: true
+    notes: "Draft span; verify exact line numbers in pallets/flask 3.1.0."
+
+  - id: flask-dev-08
+    split: dev
+    answerable: true
+    category: cli
+    question: "How does ScriptInfo.load_app locate and import the target Flask application for the CLI?"
+    expected_files:
+      - src/flask/cli.py
+    expected_symbols:
+      - flask.cli.ScriptInfo.load_app
+    required_citation_spans:
+      - path: src/flask/cli.py
+        start_line: 300
+        end_line: 375
+        symbol: flask.cli.ScriptInfo.load_app
+        needs_review: true
+    notes: "Draft span; verify exact line numbers in pallets/flask 3.1.0."
+
+  - id: flask-dev-09
+    split: dev
+    answerable: false
+    category: unanswerable
+    question: "Where does Flask implement built-in GraphQL schema execution and resolver caching?"
+    expected_files: []
+    expected_symbols: []
+    required_citation_spans: []
+    notes: "Flask has no built-in GraphQL engine; investigator must abstain (not_found)."
+
+  - id: flask-dev-10
+    split: dev
+    answerable: false
+    category: unanswerable
+    question: "Which module in Flask defines its native PostgreSQL connection pool and ORM migrations?"
+    expected_files: []
+    expected_symbols: []
+    required_citation_spans: []
+    notes: "Flask does not bundle a database driver, connection pool, or ORM; must abstain."
+
+  # =========================================================================
+  # TEST SPLIT (5 questions: 3 answerable, 2 unanswerable)
+  # =========================================================================
+  - id: flask-test-01
+    split: test
+    answerable: true
+    category: routing
+    question: "How does Flask.url_for build an external or relative URL for an endpoint?"
+    expected_files:
+      - src/flask/app.py
+    expected_symbols:
+      - flask.app.Flask.url_for
+    required_citation_spans:
+      - path: src/flask/app.py
+        start_line: 1030
+        end_line: 1135
+        symbol: flask.app.Flask.url_for
+        needs_review: true
+    notes: "Draft span; verify exact line numbers in pallets/flask 3.1.0."
+
+  - id: flask-test-02
+    split: test
+    answerable: true
+    category: error_handling
+    question: "How does Flask.handle_user_exception find and invoke a registered error handler?"
+    expected_files:
+      - src/flask/app.py
+    expected_symbols:
+      - flask.app.Flask.handle_user_exception
+      - flask.app.Flask._find_error_handler
+    required_citation_spans:
+      - path: src/flask/app.py
+        start_line: 770
+        end_line: 860
+        symbol: flask.app.Flask.handle_user_exception
+        needs_review: true
+    notes: "Draft span; verify exact line numbers in pallets/flask 3.1.0."
+
+  - id: flask-test-03
+    split: test
+    answerable: true
+    category: responses
+    question: "How does Flask.make_response convert a view return value into a Response object?"
+    expected_files:
+      - src/flask/app.py
+    expected_symbols:
+      - flask.app.Flask.make_response
+    required_citation_spans:
+      - path: src/flask/app.py
+        start_line: 1140
+        end_line: 1245
+        symbol: flask.app.Flask.make_response
+        needs_review: true
+    notes: "Draft span; verify exact line numbers in pallets/flask 3.1.0."
+
+  - id: flask-test-04
+    split: test
+    answerable: false
+    category: unanswerable
+    question: "Where in Flask is the built-in WebSocket frame parser and pub/sub broker implemented?"
+    expected_files: []
+    expected_symbols: []
+    required_citation_spans: []
+    notes: "Flask is WSGI-only and has no built-in WebSocket broker; must abstain."
+
+  - id: flask-test-05
+    split: test
+    answerable: false
+    category: unanswerable
+    question: "How does Flask's internal gRPC server register protobuf service descriptors?"
+    expected_files: []
+    expected_symbols: []
+    required_citation_spans: []
+    notes: "Flask has no gRPC server or protobuf integration; must abstain."
