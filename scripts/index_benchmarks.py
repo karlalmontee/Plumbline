@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Clone (or reuse cached) pinned benchmark repositories and index them into SQLite offline.
 
 Usage:
@@ -16,24 +17,19 @@ import argparse
 import hashlib
 import json
 import shutil
-import sys
 from pathlib import Path
 
+from plumbline.db.connection import apply_migrations, connect
+from plumbline.db.models import FileIn, RepositoryIn, RevisionIn, RevisionStatus
+from plumbline.db.store import Store
+from plumbline.eval.schema import BenchmarkRepoRef, load_benchmark_repos
+from plumbline.ingest import collect_revision_edges, persist_parsed_revision
+from plumbline.ingest.fetcher import fetch_snapshot
+from plumbline.ingest.scanner import ScanLimits, scan_snapshot
+from plumbline.parser import ParserRegistry, PythonTreeSitterParser, parse_snapshot
+from plumbline.security.url_validator import validate_repo_url
+
 ROOT = Path(__file__).resolve().parents[1]
-API_SRC = ROOT / "apps" / "api" / "src"
-if str(API_SRC) not in sys.path:
-    sys.path.insert(0, str(API_SRC))
-
-from plumbline.db.connection import apply_migrations, connect  # noqa: E402
-from plumbline.db.models import FileIn, RepositoryIn, RevisionIn, RevisionStatus  # noqa: E402
-from plumbline.db.store import Store  # noqa: E402
-from plumbline.eval.schema import BenchmarkRepoRef, load_benchmark_repos  # noqa: E402
-from plumbline.ingest import collect_revision_edges, persist_parsed_revision  # noqa: E402
-from plumbline.ingest.fetcher import fetch_snapshot  # noqa: E402
-from plumbline.ingest.scanner import ScanLimits, scan_snapshot  # noqa: E402
-from plumbline.parser import ParserRegistry, PythonTreeSitterParser, parse_snapshot  # noqa: E402
-from plumbline.security.url_validator import validate_repo_url  # noqa: E402
-
 PARSER_VERSION = "0.4.0"
 
 
