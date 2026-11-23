@@ -14,7 +14,7 @@ from typing import Any
 
 import networkx as nx
 
-from plumbline.db.models import Edge, EdgeType, File, Symbol
+from plumbline.db.models import Edge, EdgeOrigin, EdgeType, File, Symbol
 from plumbline.db.store import Store
 
 STRUCTURAL_EDGE_TYPES: frozenset[EdgeType] = frozenset(
@@ -27,6 +27,8 @@ STRUCTURAL_EDGE_TYPES: frozenset[EdgeType] = frozenset(
         EdgeType.REFERENCES,
     }
 )
+
+HISTORY_EDGE_TYPES: frozenset[EdgeType] = frozenset({EdgeType.CO_CHANGES_WITH})
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,6 +82,24 @@ def build_revision_graph(
         symbols=symbols,
         edges=edges,
         edge_types=edge_types,
+        include_file_self_loops=include_file_self_loops,
+    )
+
+
+def build_history_graph(
+    store: Store,
+    revision_id: int,
+    *,
+    include_file_self_loops: bool = False,
+) -> RevisionGraph:
+    """Build a graph containing ONLY historical ``CO_CHANGES_WITH`` edges for ``revision_id``.
+
+    Kept strictly separate from ``build_revision_graph`` (which contains structural edges).
+    """
+    return build_revision_graph(
+        store,
+        revision_id,
+        edge_types=HISTORY_EDGE_TYPES,
         include_file_self_loops=include_file_self_loops,
     )
 
@@ -175,6 +195,7 @@ def build_graph_from_records(
             "target_symbol_id": dst_sym.id,
             "source_qualified_name": src_sym.qualified_name,
             "target_qualified_name": dst_sym.qualified_name,
+            "label": "historical" if edge.origin is EdgeOrigin.HISTORY else "structural",
         }
         symbol_graph.add_edge(src_sym.id, dst_sym.id, key=edge.id, **edge_attrs)
 

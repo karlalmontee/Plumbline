@@ -70,6 +70,7 @@ class ParsedSymbol:
     decorators: tuple[str, ...] = ()
     bases: tuple[str, ...] = ()
     parent_qualified_name: str | None = None
+    branch_count: int = 0
 
 
 @dataclass(frozen=True, slots=True)
