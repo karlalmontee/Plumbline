@@ -5,6 +5,8 @@ Resolves extracted ``ParsedCall`` sites to target symbols across a parsed reposi
   - ``import_map``: ``from pkg.mod import fn [as alias]``
   - ``module_attr``: ``import pkg.mod [as m]`` followed by ``m.fn()`` / ``pkg.mod.fn()``
   - ``reexport``: symbols imported through ``__init__.py`` or ``__all__`` re-exports
+  - ``self_method``: ``self.method()`` / ``cls.method()`` on the enclosing class
+  - ``inheritance``: ``self.method()`` / ``cls.method()`` / ``super().method()`` on a base class
   - ``textual``: unresolved name fallback (emits ``REFERENCES``, NEVER ``CALLS``)
 
 Every ``CALLS`` edge is guaranteed to carry ``origin=EdgeOrigin.RESOLVER`` and a
@@ -179,6 +181,106 @@ class CallResolver:
             self._symbol_bindings[res.module_name] = sym_map
             self._module_bindings[res.module_name] = mod_map
 
+        # Resolved base classes per class qualified name:
+        #   class_bases[cls_qname] = tuple of (base_cls_qname, resolution_method)
+        self._class_bases: dict[str, tuple[tuple[str, ResolutionMethod], ...]] = {}
+        for res in results:
+            for sym in res.symbols:
+                if sym.kind is SymbolKind.CLASS and sym.bases:
+                    resolved_bases: list[tuple[str, ResolutionMethod]] = []
+                    for base_expr in sym.bases:
+                        base_match = self._resolve_class_ref(res.module_name, base_expr)
+                        if base_match is not None and base_match[0] != sym.qualified_name:
+                            resolved_bases.append(base_match)
+                    if resolved_bases:
+                        self._class_bases[sym.qualified_name] = tuple(resolved_bases)
+
+    def resolve_extends(self) -> tuple[ResolvedEdge, ...]:
+        """Return ``EXTENDS`` edges for every class whose base class resolves in the repo."""
+        edges: list[ResolvedEdge] = []
+        for res in self._results:
+            for sym in res.symbols:
+                if sym.kind is not SymbolKind.CLASS:
+                    continue
+                for base_qname, method in self._class_bases.get(sym.qualified_name, ()):
+                    edges.append(
+                        ResolvedEdge(
+                            source_symbol=sym.qualified_name,
+                            target_symbol=base_qname,
+                            edge_type=EdgeType.EXTENDS,
+                            origin=EdgeOrigin.RESOLVER,
+                            resolution_method=method,
+                            confidence=CONFIDENCE_LOCAL_SCOPE
+                            if method is ResolutionMethod.LOCAL_SCOPE
+                            else CONFIDENCE_IMPORT_MAP,
+                            evidence_path=res.path,
+                            evidence_start=sym.start_line,
+                            evidence_end=sym.start_line,
+                        )
+                    )
+        return tuple(edges)
+
+    def _resolve_class_ref(
+        self, module_name: str, expr: str
+    ) -> tuple[str, ResolutionMethod] | None:
+        if "." not in expr:
+            local = self._children_by_parent.get(module_name, {}).get(expr)
+            if local is not None and local.kind is SymbolKind.CLASS:
+                return (local.qualified_name, ResolutionMethod.LOCAL_SCOPE)
+            bound = self._symbol_bindings.get(module_name, {}).get(expr)
+            if bound is not None:
+                target_qname, is_reexport = bound
+                sym = self._symbols_by_qname.get(target_qname)
+                if sym is not None and sym.kind is SymbolKind.CLASS:
+                    method = (
+                        ResolutionMethod.REEXPORT if is_reexport else ResolutionMethod.IMPORT_MAP
+                    )
+                    return (sym.qualified_name, method)
+            return None
+
+        receiver, attr = expr.rsplit(".", 1)
+        target_mod = self._module_bindings.get(module_name, {}).get(receiver)
+        if target_mod is not None:
+            direct = self._children_by_parent.get(target_mod, {}).get(attr)
+            if direct is not None and direct.kind is SymbolKind.CLASS:
+                return (direct.qualified_name, ResolutionMethod.MODULE_ATTR)
+            exports = self._module_resolver.get_exports(target_mod)
+            if attr in exports:
+                _exp_path, exp_sym = exports[attr]
+                if exp_sym is not None:
+                    sym = self._symbols_by_qname.get(exp_sym)
+                    if sym is not None and sym.kind is SymbolKind.CLASS:
+                        return (sym.qualified_name, ResolutionMethod.REEXPORT)
+        return None
+
+    def _enclosing_class(self, enclosing_symbol: str) -> ParsedSymbol | None:
+        scope: str | None = enclosing_symbol
+        while scope:
+            sym = self._symbols_by_qname.get(scope)
+            if sym is None:
+                return None
+            if sym.kind is SymbolKind.CLASS:
+                return sym
+            scope = sym.parent_qualified_name
+        return None
+
+    def _lookup_inherited_method(self, cls_qname: str, method_name: str) -> ParsedSymbol | None:
+        """Breadth-first lookup of ``method_name`` on base classes of ``cls_qname``."""
+        visited: set[str] = {cls_qname}
+        queue: list[str] = [b for b, _ in self._class_bases.get(cls_qname, ())]
+        while queue:
+            base_qname = queue.pop(0)
+            if base_qname in visited:
+                continue
+            visited.add(base_qname)
+            found = self._children_by_parent.get(base_qname, {}).get(method_name)
+            if found is not None:
+                return found
+            for parent_qname, _ in self._class_bases.get(base_qname, ()):
+                if parent_qname not in visited:
+                    queue.append(parent_qname)
+        return None
+
     def resolve_all(self) -> tuple[ResolvedEdge, ...]:
         """Resolve all call sites across every parsed file."""
         edges: list[ResolvedEdge] = []
@@ -273,6 +375,41 @@ class CallResolver:
             return None
         attr = call.callee_name
 
+        # 0. `self.method()` / `cls.method()` and `super().method()` inside a class.
+        if receiver in ("self", "cls"):
+            cls_sym = self._enclosing_class(call.enclosing_symbol)
+            if cls_sym is not None:
+                own_method = self._children_by_parent.get(cls_sym.qualified_name, {}).get(attr)
+                if own_method is not None:
+                    return self._make_call_edge(
+                        source,
+                        call,
+                        own_method.qualified_name,
+                        ResolutionMethod.SELF_METHOD,
+                        CONFIDENCE_SELF_METHOD,
+                    )
+                inherited = self._lookup_inherited_method(cls_sym.qualified_name, attr)
+                if inherited is not None:
+                    return self._make_call_edge(
+                        source,
+                        call,
+                        inherited.qualified_name,
+                        ResolutionMethod.INHERITANCE,
+                        CONFIDENCE_INHERITANCE,
+                    )
+        elif receiver == "super()" or receiver.startswith("super("):
+            cls_sym = self._enclosing_class(call.enclosing_symbol)
+            if cls_sym is not None:
+                inherited = self._lookup_inherited_method(cls_sym.qualified_name, attr)
+                if inherited is not None:
+                    return self._make_call_edge(
+                        source,
+                        call,
+                        inherited.qualified_name,
+                        ResolutionMethod.INHERITANCE,
+                        CONFIDENCE_INHERITANCE,
+                    )
+
         # 1. Module attribute call (`m.fn()`, `pkg.mod.fn()`).
         target_mod = self._module_bindings.get(source.module_name, {}).get(receiver)
         if target_mod is not None:
@@ -310,6 +447,15 @@ class CallResolver:
                     ResolutionMethod.LOCAL_SCOPE,
                     CONFIDENCE_LOCAL_SCOPE,
                 )
+            inherited = self._lookup_inherited_method(local_cls.qualified_name, attr)
+            if inherited is not None:
+                return self._make_call_edge(
+                    source,
+                    call,
+                    inherited.qualified_name,
+                    ResolutionMethod.INHERITANCE,
+                    CONFIDENCE_INHERITANCE,
+                )
 
         imported_cls = self._symbol_bindings.get(source.module_name, {}).get(receiver)
         if imported_cls is not None:
@@ -324,6 +470,15 @@ class CallResolver:
                     conf = CONFIDENCE_REEXPORT if is_reexport else CONFIDENCE_IMPORT_MAP
                     return self._make_call_edge(
                         source, call, method_sym.qualified_name, method, conf
+                    )
+                inherited = self._lookup_inherited_method(cls_sym.qualified_name, attr)
+                if inherited is not None:
+                    return self._make_call_edge(
+                        source,
+                        call,
+                        inherited.qualified_name,
+                        ResolutionMethod.INHERITANCE,
+                        CONFIDENCE_INHERITANCE,
                     )
 
         return None
