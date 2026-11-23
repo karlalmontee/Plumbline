@@ -118,6 +118,7 @@ class ParserCoverage(_Model):
     total_files: int = Field(default=0, ge=0)
     total_lines: int = Field(default=0, ge=0)
     by_language: dict[str, dict[str, int]] = Field(default_factory=dict)
+    unsupported_frameworks: list[str] = Field(default_factory=list)
 
 
 class RevisionIn(_Model):

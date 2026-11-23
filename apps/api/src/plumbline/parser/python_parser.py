@@ -14,7 +14,8 @@ import tree_sitter
 import tree_sitter_python
 
 from plumbline.db.models import ParseStatus, SymbolKind
-from plumbline.parser.base import ParsedCall, ParsedImport, ParsedSymbol, ParseResult
+from plumbline.parser.base import ParsedCall, ParsedImport, ParsedRoute, ParsedSymbol, ParseResult
+from plumbline.parser.routes import extract_routes
 
 _PY_LANGUAGE = tree_sitter.Language(tree_sitter_python.language())
 _STRING_PREFIX_RE = re.compile(r"^[rRuUbBfF]{0,2}")
@@ -169,12 +170,17 @@ class PythonTreeSitterParser:
             calls_out=calls,
         )
 
+        routes: tuple[ParsedRoute, ...] = ()
+        unsupported_frameworks: tuple[str, ...] = ()
+
         error_count = _count_syntax_errors(root)
         has_errors = bool(root.has_error) or error_count > 0
         if not has_errors:
             parse_status = ParseStatus.OK
+            routes, unsupported_frameworks = extract_routes(imports, symbols)
         elif len(symbols) > 1 or len(imports) > 0 or _has_valid_top_level_statement(root):
             parse_status = ParseStatus.PARTIAL
+            routes, unsupported_frameworks = extract_routes(imports, symbols)
         else:
             parse_status = ParseStatus.FAILED
             symbols = []
@@ -189,6 +195,8 @@ class PythonTreeSitterParser:
             symbols=tuple(symbols),
             imports=tuple(imports),
             calls=tuple(calls),
+            routes=routes,
+            unsupported_frameworks=unsupported_frameworks,
             dunder_all=dunder_all,
             has_errors=has_errors,
             parse_status=parse_status,

@@ -75,6 +75,12 @@ def compute_coverage(
         )
         lang_counts["unsupported"] += 1
 
+    unsupported_frameworks = sorted({fw for res in results for fw in res.unsupported_frameworks})
+
+    unsupported_frameworks = sorted(
+        {fw for res in results for fw in res.unsupported_frameworks}
+    )
+
     return ParserCoverage(
         ok=StatusCoverage(files=ok_files, lines=ok_lines),
         partial=StatusCoverage(files=partial_files, lines=partial_lines),
@@ -83,6 +89,7 @@ def compute_coverage(
         total_files=ok_files + partial_files + failed_files + unsupported_count,
         total_lines=ok_lines + partial_lines + failed_lines + unsupported_lines,
         by_language=dict(sorted(by_language.items())),
+        unsupported_frameworks=unsupported_frameworks,
     )
 
 

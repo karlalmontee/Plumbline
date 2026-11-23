@@ -23,6 +23,7 @@ STRUCTURAL_EDGE_TYPES: frozenset[EdgeType] = frozenset(
         EdgeType.DEFINES,
         EdgeType.CALLS,
         EdgeType.EXTENDS,
+        EdgeType.ROUTES_TO,
         EdgeType.REFERENCES,
     }
 )
