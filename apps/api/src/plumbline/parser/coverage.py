@@ -77,10 +77,6 @@ def compute_coverage(
 
     unsupported_frameworks = sorted({fw for res in results for fw in res.unsupported_frameworks})
 
-    unsupported_frameworks = sorted(
-        {fw for res in results for fw in res.unsupported_frameworks}
-    )
-
     return ParserCoverage(
         ok=StatusCoverage(files=ok_files, lines=ok_lines),
         partial=StatusCoverage(files=partial_files, lines=partial_lines),
