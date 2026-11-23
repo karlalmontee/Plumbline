@@ -1,0 +1,356 @@
+"""Call-site and name resolution with explicit provenance (spec section 4, step 13).
+
+Resolves extracted ``ParsedCall`` sites to target symbols across a parsed repository:
+  - ``local_scope``: same-file definitions (nested or module top-level)
+  - ``import_map``: ``from pkg.mod import fn [as alias]``
+  - ``module_attr``: ``import pkg.mod [as m]`` followed by ``m.fn()`` / ``pkg.mod.fn()``
+  - ``reexport``: symbols imported through ``__init__.py`` or ``__all__`` re-exports
+  - ``textual``: unresolved name fallback (emits ``REFERENCES``, NEVER ``CALLS``)
+
+Every ``CALLS`` edge is guaranteed to carry ``origin=EdgeOrigin.RESOLVER`` and a
+non-textual ``ResolutionMethod``.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from plumbline.db.models import EdgeOrigin, EdgeType, ResolutionMethod, SymbolKind
+from plumbline.parser.base import ParsedCall, ParsedSymbol, ParseResult
+from plumbline.parser.imports import ModuleResolver
+
+CONFIDENCE_LOCAL_SCOPE = 0.95
+CONFIDENCE_IMPORT_MAP = 0.90
+CONFIDENCE_MODULE_ATTR = 0.90
+CONFIDENCE_REEXPORT = 0.85
+CONFIDENCE_SELF_METHOD = 0.85
+CONFIDENCE_INHERITANCE = 0.75
+CONFIDENCE_TEXTUAL = 0.30
+
+_MAX_TEXTUAL_MATCHES = 3
+
+# Common Python builtins / container methods that should never create noisy textual REFERENCES.
+_IGNORED_TEXTUAL_NAMES: frozenset[str] = frozenset(
+    {
+        "abs",
+        "all",
+        "any",
+        "append",
+        "bool",
+        "bytes",
+        "clear",
+        "copy",
+        "count",
+        "dict",
+        "enumerate",
+        "extend",
+        "filter",
+        "float",
+        "format",
+        "get",
+        "getattr",
+        "hasattr",
+        "hash",
+        "id",
+        "int",
+        "isinstance",
+        "issubclass",
+        "items",
+        "iter",
+        "join",
+        "keys",
+        "len",
+        "list",
+        "lower",
+        "map",
+        "max",
+        "min",
+        "next",
+        "open",
+        "pop",
+        "print",
+        "range",
+        "remove",
+        "replace",
+        "repr",
+        "reversed",
+        "round",
+        "set",
+        "setattr",
+        "sorted",
+        "split",
+        "startswith",
+        "endswith",
+        "str",
+        "strip",
+        "sum",
+        "super",
+        "tuple",
+        "type",
+        "update",
+        "upper",
+        "values",
+        "zip",
+    }
+)
+
+
+@dataclass(frozen=True, slots=True)
+class ResolvedEdge:
+    """A resolved graph edge between two symbol qualified names with full provenance."""
+
+    source_symbol: str
+    target_symbol: str
+    edge_type: EdgeType
+    origin: EdgeOrigin
+    resolution_method: ResolutionMethod | None
+    confidence: float
+    evidence_path: str
+    evidence_start: int
+    evidence_end: int
+
+    def __post_init__(self) -> None:
+        if self.edge_type is EdgeType.CALLS and (
+            self.origin is not EdgeOrigin.RESOLVER
+            or self.resolution_method in (None, ResolutionMethod.TEXTUAL)
+        ):
+            raise ValueError("CALLS edges must have origin=resolver and a non-textual method")
+        if not (0.0 <= self.confidence <= 1.0):
+            raise ValueError("confidence must be within [0.0, 1.0]")
+        if self.evidence_start < 1 or self.evidence_end < self.evidence_start:
+            raise ValueError("evidence span must be 1-based with start <= end")
+
+
+class CallResolver:
+    """Resolves extracted Python call sites into provenance-tagged ``ResolvedEdge`` records."""
+
+    def __init__(self, results: Sequence[ParseResult]) -> None:
+        self._results: tuple[ParseResult, ...] = tuple(results)
+        self._by_module: dict[str, ParseResult] = {r.module_name: r for r in results}
+        self._module_resolver = ModuleResolver(results)
+
+        self._symbols_by_qname: dict[str, ParsedSymbol] = {}
+        self._children_by_parent: dict[str, dict[str, ParsedSymbol]] = defaultdict(dict)
+        self._symbols_by_name: dict[str, list[ParsedSymbol]] = defaultdict(list)
+
+        for res in results:
+            for sym in res.symbols:
+                self._symbols_by_qname[sym.qualified_name] = sym
+                if sym.parent_qualified_name is not None:
+                    self._children_by_parent[sym.parent_qualified_name][sym.name] = sym
+                if sym.kind is not SymbolKind.MODULE:
+                    self._symbols_by_name[sym.name].append(sym)
+
+        # Per-module import bindings:
+        #   symbol_bindings[mod][local_name] = (target_qname, is_reexport)
+        #   module_bindings[mod][local_name] = target_module_name
+        self._symbol_bindings: dict[str, dict[str, tuple[str, bool]]] = {}
+        self._module_bindings: dict[str, dict[str, str]] = {}
+        for res in results:
+            sym_map: dict[str, tuple[str, bool]] = {}
+            mod_map: dict[str, str] = {}
+            for resolved in self._module_resolver.resolve_file(res):
+                if resolved.is_external:
+                    continue
+                raw = resolved.raw
+                if raw.kind == "import" and resolved.target_module:
+                    if raw.alias:
+                        mod_map[raw.alias] = resolved.target_module
+                    elif raw.module:
+                        # `import pkg.mod` allows calling `pkg.mod.fn()`
+                        mod_map[raw.module] = resolved.target_module
+                        top = raw.module.split(".", 1)[0]
+                        if top in self._by_module:
+                            mod_map.setdefault(top, top)
+                elif raw.kind == "from":
+                    if raw.name == "*" and resolved.target_module:
+                        for exp_name, (_exp_path, exp_sym) in self._module_resolver.get_exports(
+                            resolved.target_module
+                        ).items():
+                            if exp_sym is not None:
+                                is_reexp = not exp_sym.startswith(f"{resolved.target_module}.")
+                                sym_map.setdefault(exp_name, (exp_sym, is_reexp))
+                    elif resolved.target_symbol is not None:
+                        sym_map[raw.local_name] = (resolved.target_symbol, resolved.is_reexport)
+                    elif resolved.target_module is not None:
+                        mod_map[raw.local_name] = resolved.target_module
+            self._symbol_bindings[res.module_name] = sym_map
+            self._module_bindings[res.module_name] = mod_map
+
+    def resolve_all(self) -> tuple[ResolvedEdge, ...]:
+        """Resolve all call sites across every parsed file."""
+        edges: list[ResolvedEdge] = []
+        for res in self._results:
+            edges.extend(self.resolve_file(res))
+        return tuple(edges)
+
+    def resolve_file(self, source: ParseResult) -> tuple[ResolvedEdge, ...]:
+        """Resolve all call sites in ``source``."""
+        edges: list[ResolvedEdge] = []
+        for call in source.calls:
+            edges.extend(self.resolve_call(source, call))
+        return tuple(edges)
+
+    def resolve_call(self, source: ParseResult, call: ParsedCall) -> list[ResolvedEdge]:
+        """Resolve a single ``ParsedCall`` to zero or more provenance-tagged edges."""
+        if call.receiver is None:
+            resolved = self._resolve_bare_call(source, call)
+            if resolved is not None:
+                return [resolved]
+        else:
+            resolved = self._resolve_attr_call(source, call)
+            if resolved is not None:
+                return [resolved]
+        return self._textual_fallback(source, call)
+
+    def _make_call_edge(
+        self,
+        source: ParseResult,
+        call: ParsedCall,
+        target_qname: str,
+        method: ResolutionMethod,
+        confidence: float,
+    ) -> ResolvedEdge:
+        return ResolvedEdge(
+            source_symbol=call.enclosing_symbol,
+            target_symbol=target_qname,
+            edge_type=EdgeType.CALLS,
+            origin=EdgeOrigin.RESOLVER,
+            resolution_method=method,
+            confidence=confidence,
+            evidence_path=source.path,
+            evidence_start=call.start_line,
+            evidence_end=call.end_line,
+        )
+
+    def _resolve_bare_call(self, source: ParseResult, call: ParsedCall) -> ResolvedEdge | None:
+        name = call.callee_name
+
+        # 1. Local scope: walk enclosing scopes up to the module level.
+        scope = call.enclosing_symbol
+        while scope:
+            found = self._children_by_parent.get(scope, {}).get(name)
+            if found is not None and found.qualified_name != call.enclosing_symbol:
+                return self._make_call_edge(
+                    source,
+                    call,
+                    found.qualified_name,
+                    ResolutionMethod.LOCAL_SCOPE,
+                    CONFIDENCE_LOCAL_SCOPE,
+                )
+            if scope == source.module_name:
+                break
+            parent_sym = self._symbols_by_qname.get(scope)
+            scope = (parent_sym.parent_qualified_name or "") if parent_sym else ""
+
+        # Check recursive self-call inside the same function at module/enclosing scope.
+        enclosing_sym = self._symbols_by_qname.get(call.enclosing_symbol)
+        if enclosing_sym is not None and enclosing_sym.name == name:
+            return self._make_call_edge(
+                source,
+                call,
+                enclosing_sym.qualified_name,
+                ResolutionMethod.LOCAL_SCOPE,
+                CONFIDENCE_LOCAL_SCOPE,
+            )
+
+        # 2. Imported symbol binding (`from pkg.mod import fn [as alias]` or re-export).
+        bound = self._symbol_bindings.get(source.module_name, {}).get(name)
+        if bound is not None:
+            target_qname, is_reexport = bound
+            if target_qname in self._symbols_by_qname:
+                method = ResolutionMethod.REEXPORT if is_reexport else ResolutionMethod.IMPORT_MAP
+                conf = CONFIDENCE_REEXPORT if is_reexport else CONFIDENCE_IMPORT_MAP
+                return self._make_call_edge(source, call, target_qname, method, conf)
+
+        return None
+
+    def _resolve_attr_call(self, source: ParseResult, call: ParsedCall) -> ResolvedEdge | None:
+        receiver = call.receiver
+        if receiver is None:
+            return None
+        attr = call.callee_name
+
+        # 1. Module attribute call (`m.fn()`, `pkg.mod.fn()`).
+        target_mod = self._module_bindings.get(source.module_name, {}).get(receiver)
+        if target_mod is not None:
+            direct = self._children_by_parent.get(target_mod, {}).get(attr)
+            if direct is not None:
+                return self._make_call_edge(
+                    source,
+                    call,
+                    direct.qualified_name,
+                    ResolutionMethod.MODULE_ATTR,
+                    CONFIDENCE_MODULE_ATTR,
+                )
+            # Check package re-exports (`import pkg; pkg.reexported_fn()`).
+            exports = self._module_resolver.get_exports(target_mod)
+            if attr in exports:
+                _exp_path, exp_sym = exports[attr]
+                if exp_sym is not None and exp_sym in self._symbols_by_qname:
+                    return self._make_call_edge(
+                        source,
+                        call,
+                        exp_sym,
+                        ResolutionMethod.REEXPORT,
+                        CONFIDENCE_REEXPORT,
+                    )
+
+        # 2. Static/class method call on a class visible in local scope or imports (`Cls.create()`).
+        local_cls = self._children_by_parent.get(source.module_name, {}).get(receiver)
+        if local_cls is not None and local_cls.kind is SymbolKind.CLASS:
+            method_sym = self._children_by_parent.get(local_cls.qualified_name, {}).get(attr)
+            if method_sym is not None:
+                return self._make_call_edge(
+                    source,
+                    call,
+                    method_sym.qualified_name,
+                    ResolutionMethod.LOCAL_SCOPE,
+                    CONFIDENCE_LOCAL_SCOPE,
+                )
+
+        imported_cls = self._symbol_bindings.get(source.module_name, {}).get(receiver)
+        if imported_cls is not None:
+            cls_qname, is_reexport = imported_cls
+            cls_sym = self._symbols_by_qname.get(cls_qname)
+            if cls_sym is not None and cls_sym.kind is SymbolKind.CLASS:
+                method_sym = self._children_by_parent.get(cls_sym.qualified_name, {}).get(attr)
+                if method_sym is not None:
+                    method = (
+                        ResolutionMethod.REEXPORT if is_reexport else ResolutionMethod.IMPORT_MAP
+                    )
+                    conf = CONFIDENCE_REEXPORT if is_reexport else CONFIDENCE_IMPORT_MAP
+                    return self._make_call_edge(
+                        source, call, method_sym.qualified_name, method, conf
+                    )
+
+        return None
+
+    def _textual_fallback(self, source: ParseResult, call: ParsedCall) -> list[ResolvedEdge]:
+        """Emit weak ``REFERENCES`` edges for unresolved calls matching known symbol names."""
+        name = call.callee_name
+        if name in _IGNORED_TEXTUAL_NAMES or (name.startswith("__") and name.endswith("__")):
+            return []
+        candidates = [
+            sym
+            for sym in self._symbols_by_name.get(name, ())
+            if sym.qualified_name != call.enclosing_symbol
+        ]
+        if not candidates or len(candidates) > _MAX_TEXTUAL_MATCHES:
+            return []
+        return [
+            ResolvedEdge(
+                source_symbol=call.enclosing_symbol,
+                target_symbol=sym.qualified_name,
+                edge_type=EdgeType.REFERENCES,
+                origin=EdgeOrigin.HEURISTIC,
+                resolution_method=ResolutionMethod.TEXTUAL,
+                confidence=CONFIDENCE_TEXTUAL,
+                evidence_path=source.path,
+                evidence_start=call.start_line,
+                evidence_end=call.end_line,
+            )
+            for sym in sorted(candidates, key=lambda s: s.qualified_name)
+        ]
