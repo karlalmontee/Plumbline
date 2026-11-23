@@ -1,0 +1,436 @@
+fixture_root: fixtures/py_resolution_bench
+description: >
+  42 hand-labelled call sites across fixtures/py_resolution_bench covering every
+  resolution method (local_scope, import_map, module_attr, reexport, self_method,
+  inheritance, textual) plus external/stdlib negative cases and two realistic
+  static-analysis hard cases (untyped local instance variable and chained
+  module.Class.staticmethod).
+
+call_sites:
+  # --- local_scope (8 sites) ---
+  - id: cs01
+    path: shop/math_ops.py
+    line: 11
+    caller: shop.math_ops.percent_of
+    callee_expr: round_cents
+    expected_target: shop.math_ops.round_cents
+    expected_edge_type: CALLS
+    expected_method: local_scope
+    notes: Same-file sibling function call
+
+  - id: cs02
+    path: shop/pricing.py
+    line: 12
+    caller: shop.pricing.apply_discount
+    callee_expr: clamp_rate
+    expected_target: shop.pricing.clamp_rate
+    expected_edge_type: CALLS
+    expected_method: local_scope
+    notes: Same-file top-level helper call
+
+  - id: cs03
+    path: shop/pricing.py
+    line: 13
+    caller: shop.pricing.apply_discount
+    callee_expr: format_delta
+    expected_target: shop.pricing.apply_discount.format_delta
+    expected_edge_type: CALLS
+    expected_method: local_scope
+    notes: Nested helper function call
+
+  - id: cs04
+    path: shop/pricing.py
+    line: 19
+    caller: shop.pricing.compute_subtotal
+    callee_expr: compute_subtotal
+    expected_target: shop.pricing.compute_subtotal
+    expected_edge_type: CALLS
+    expected_method: local_scope
+    notes: Direct recursive call
+
+  - id: cs05
+    path: shop/pricing.py
+    line: 36
+    caller: shop.pricing.make_free_tag
+    callee_expr: PriceTag.zero
+    expected_target: shop.pricing.PriceTag.zero
+    expected_edge_type: CALLS
+    expected_method: local_scope
+    notes: Same-file classmethod call on local class
+
+  - id: cs06
+    path: shop/pricing.py
+    line: 37
+    caller: shop.pricing.make_free_tag
+    callee_expr: PriceTag.label
+    expected_target: shop.pricing.PriceTag.label
+    expected_edge_type: CALLS
+    expected_method: local_scope
+    notes: Same-file staticmethod call on local class
+
+  - id: cs07
+    path: shop/checkout.py
+    line: 24
+    caller: shop.checkout.CheckoutService.run_checkout
+    callee_expr: inner_check
+    expected_target: shop.checkout.CheckoutService.run_checkout.inner_check
+    expected_edge_type: CALLS
+    expected_method: local_scope
+    notes: Nested helper inside a class method
+
+  - id: cs08
+    path: shop/reporting.py
+    line: 22
+    caller: shop.reporting.ReportBuilder.build
+    callee_expr: _header
+    expected_target: shop.reporting._header
+    expected_edge_type: CALLS
+    expected_method: local_scope
+    notes: Same-file private module helper called from method
+
+  # --- import_map (7 sites) ---
+  - id: cs09
+    path: shop/reporting.py
+    line: 19
+    caller: shop.reporting.ReportBuilder.format_line
+    callee_expr: round_cents
+    expected_target: shop.math_ops.round_cents
+    expected_edge_type: CALLS
+    expected_method: import_map
+    notes: Direct from-import from shop.math_ops
+
+  - id: cs10
+    path: shop/reporting.py
+    line: 29
+    caller: shop.reporting.ReportBuilder.build
+    callee_expr: send_receipt
+    expected_target: shop.hooks.emit_receipt
+    expected_edge_type: CALLS
+    expected_method: import_map
+    notes: Aliased from-import from shop.hooks
+
+  - id: cs11
+    path: shop/workflow.py
+    line: 17
+    caller: shop.workflow.flow_imports
+    callee_expr: bound_rate
+    expected_target: shop.pricing.clamp_rate
+    expected_edge_type: CALLS
+    expected_method: import_map
+    notes: Aliased from-import from shop.pricing
+
+  - id: cs12
+    path: shop/workflow.py
+    line: 18
+    caller: shop.workflow.flow_imports
+    callee_expr: percent_of
+    expected_target: shop.math_ops.percent_of
+    expected_edge_type: CALLS
+    expected_method: import_map
+    notes: Wildcard from-import (from shop.math_ops import *)
+
+  - id: cs13
+    path: shop/workflow.py
+    line: 19
+    caller: shop.workflow.flow_imports
+    callee_expr: PriceTag
+    expected_target: shop.pricing.PriceTag
+    expected_edge_type: CALLS
+    expected_method: import_map
+    notes: Imported class instantiation
+
+  - id: cs14
+    path: shop/workflow.py
+    line: 20
+    caller: shop.workflow.flow_imports
+    callee_expr: PriceTag.zero
+    expected_target: shop.pricing.PriceTag.zero
+    expected_edge_type: CALLS
+    expected_method: import_map
+    notes: Classmethod call on imported class
+
+  - id: cs15
+    path: shop/workflow.py
+    line: 47
+    caller: shop.workflow.flow_dynamic_and_external
+    callee_expr: CheckoutService
+    expected_target: shop.checkout.CheckoutService
+    expected_edge_type: CALLS
+    expected_method: import_map
+    notes: Imported service class instantiation
+
+  # --- module_attr (4 sites, including 1 chained module.Class.method hard case) ---
+  - id: cs16
+    path: shop/workflow.py
+    line: 26
+    caller: shop.workflow.flow_module_attrs
+    callee_expr: pr.clamp_rate
+    expected_target: shop.pricing.clamp_rate
+    expected_edge_type: CALLS
+    expected_method: module_attr
+    notes: Aliased module attribute call (import shop.pricing as pr)
+
+  - id: cs17
+    path: shop/workflow.py
+    line: 27
+    caller: shop.workflow.flow_module_attrs
+    callee_expr: mo.round_cents
+    expected_target: shop.math_ops.round_cents
+    expected_edge_type: CALLS
+    expected_method: module_attr
+    notes: From-imported submodule alias call (from shop import math_ops as mo)
+
+  - id: cs18
+    path: shop/workflow.py
+    line: 28
+    caller: shop.workflow.flow_module_attrs
+    callee_expr: shop.base.StoreService
+    expected_target: shop.base.StoreService
+    expected_edge_type: CALLS
+    expected_method: module_attr
+    notes: Dotted module attribute call (import shop.base)
+
+  - id: cs19
+    path: shop/reporting.py
+    line: 27
+    caller: shop.reporting.ReportBuilder.build
+    callee_expr: pricing_mod.PriceTag.label
+    expected_target: shop.pricing.PriceTag.label
+    expected_edge_type: CALLS
+    expected_method: module_attr
+    notes: Chained module.Class.staticmethod call (hard static case)
+
+  # --- reexport (7 sites) ---
+  - id: cs20
+    path: shop/workflow.py
+    line: 29
+    caller: shop.workflow.flow_module_attrs
+    callee_expr: shop.apply_discount
+    expected_target: shop.pricing.apply_discount
+    expected_edge_type: CALLS
+    expected_method: reexport
+    notes: Package attribute call through shop/__init__.py re-export
+
+  - id: cs21
+    path: shop/workflow.py
+    line: 34
+    caller: shop.workflow.flow_reexports
+    callee_expr: subtotal
+    expected_target: shop.pricing.compute_subtotal
+    expected_edge_type: CALLS
+    expected_method: reexport
+    notes: Aliased re-export from shop/__init__.py
+
+  - id: cs22
+    path: shop/workflow.py
+    line: 35
+    caller: shop.workflow.flow_reexports
+    callee_expr: apply_discount
+    expected_target: shop.pricing.apply_discount
+    expected_edge_type: CALLS
+    expected_method: reexport
+    notes: Direct re-export from shop/__init__.py
+
+  - id: cs23
+    path: shop/workflow.py
+    line: 36
+    caller: shop.workflow.flow_reexports
+    callee_expr: round_cents
+    expected_target: shop.math_ops.round_cents
+    expected_edge_type: CALLS
+    expected_method: reexport
+    notes: Wildcard re-export through shop/__init__.py
+
+  - id: cs24
+    path: shop/reporting.py
+    line: 25
+    caller: shop.reporting.ReportBuilder.build
+    callee_expr: subtotal
+    expected_target: shop.pricing.compute_subtotal
+    expected_edge_type: CALLS
+    expected_method: reexport
+    notes: Aliased re-export imported into reporting
+
+  - id: cs25
+    path: shop/reporting.py
+    line: 26
+    caller: shop.reporting.ReportBuilder.build
+    callee_expr: percent_of
+    expected_target: shop.math_ops.percent_of
+    expected_edge_type: CALLS
+    expected_method: reexport
+    notes: Wildcard re-export imported into reporting
+
+  - id: cs26
+    path: shop/reporting.py
+    line: 28
+    caller: shop.reporting.ReportBuilder.build
+    callee_expr: shop.round_cents
+    expected_target: shop.math_ops.round_cents
+    expected_edge_type: CALLS
+    expected_method: reexport
+    notes: Package attribute wildcard re-export call (shop.round_cents)
+
+  # --- self_method (4 sites, including 1 untyped local instance variable hard case) ---
+  - id: cs27
+    path: shop/checkout.py
+    line: 16
+    caller: shop.checkout.CheckoutService.build_config
+    callee_expr: cls.currency
+    expected_target: shop.checkout.CheckoutService.currency
+    expected_edge_type: CALLS
+    expected_method: self_method
+    notes: Classmethod call via cls
+
+  - id: cs28
+    path: shop/checkout.py
+    line: 27
+    caller: shop.checkout.CheckoutService.run_checkout
+    callee_expr: self.compute_fee
+    expected_target: shop.checkout.CheckoutService.compute_fee
+    expected_edge_type: CALLS
+    expected_method: self_method
+    notes: Instance method call via self
+
+  - id: cs29
+    path: shop/reporting.py
+    line: 28
+    caller: shop.reporting.ReportBuilder.build
+    callee_expr: self.format_line
+    expected_target: shop.reporting.ReportBuilder.format_line
+    expected_edge_type: CALLS
+    expected_method: self_method
+    notes: Instance method call via self in ReportBuilder
+
+  - id: cs30
+    path: shop/workflow.py
+    line: 48
+    caller: shop.workflow.flow_dynamic_and_external
+    callee_expr: svc.compute_fee
+    expected_target: shop.checkout.CheckoutService.compute_fee
+    expected_edge_type: CALLS
+    expected_method: self_method
+    notes: Local variable instance method call (hard case without type inference)
+
+  # --- inheritance (7 sites) ---
+  - id: cs31
+    path: shop/checkout.py
+    line: 17
+    caller: shop.checkout.CheckoutService.build_config
+    callee_expr: cls.default_region
+    expected_target: shop.base.AuditBase.default_region
+    expected_edge_type: CALLS
+    expected_method: inheritance
+    notes: Transitive inherited classmethod via cls
+
+  - id: cs32
+    path: shop/checkout.py
+    line: 22
+    caller: shop.checkout.CheckoutService.run_checkout.inner_check
+    callee_expr: self.validate_order
+    expected_target: shop.base.StoreService.validate_order
+    expected_edge_type: CALLS
+    expected_method: inheritance
+    notes: Direct base method called via self from nested function
+
+  - id: cs33
+    path: shop/checkout.py
+    line: 25
+    caller: shop.checkout.CheckoutService.run_checkout
+    callee_expr: self.record_audit
+    expected_target: shop.base.AuditBase.record_audit
+    expected_edge_type: CALLS
+    expected_method: inheritance
+    notes: Transitive grandparent method called via self
+
+  - id: cs34
+    path: shop/checkout.py
+    line: 26
+    caller: shop.checkout.CheckoutService.run_checkout
+    callee_expr: super().summary
+    expected_target: shop.base.StoreService.summary
+    expected_edge_type: CALLS
+    expected_method: inheritance
+    notes: Explicit super() call to base class method
+
+  - id: cs35
+    path: shop/workflow.py
+    line: 21
+    caller: shop.workflow.flow_imports
+    callee_expr: CheckoutService.default_region
+    expected_target: shop.base.AuditBase.default_region
+    expected_edge_type: CALLS
+    expected_method: inheritance
+    notes: Inherited classmethod called on imported subclass
+
+  - id: cs36
+    path: shop/reporting.py
+    line: 23
+    caller: shop.reporting.ReportBuilder.build
+    callee_expr: self.validate_order
+    expected_target: shop.base.StoreService.validate_order
+    expected_edge_type: CALLS
+    expected_method: inheritance
+    notes: Direct base method on ReportBuilder
+
+  - id: cs37
+    path: shop/reporting.py
+    line: 24
+    caller: shop.reporting.ReportBuilder.build
+    callee_expr: self.record_audit
+    expected_target: shop.base.AuditBase.record_audit
+    expected_edge_type: CALLS
+    expected_method: inheritance
+    notes: Transitive grandparent method on ReportBuilder
+
+  # --- textual / REFERENCES (3 sites) ---
+  - id: cs38
+    path: shop/workflow.py
+    line: 45
+    caller: shop.workflow.flow_dynamic_and_external
+    callee_expr: hook_client.emit_receipt
+    expected_target: shop.hooks.emit_receipt
+    expected_edge_type: REFERENCES
+    expected_method: textual
+    notes: Untyped parameter method call falls back to REFERENCES, never CALLS
+
+  - id: cs39
+    path: shop/workflow.py
+    line: 46
+    caller: shop.workflow.flow_dynamic_and_external
+    callee_expr: bus.notify_warehouse
+    expected_target: shop.hooks.notify_warehouse
+    expected_edge_type: REFERENCES
+    expected_method: textual
+    notes: Untyped parameter method call falls back to REFERENCES, never CALLS
+
+  - id: cs40
+    path: shop/reporting.py
+    line: 30
+    caller: shop.reporting.ReportBuilder.build
+    callee_expr: notifier.notify_warehouse
+    expected_target: shop.hooks.notify_warehouse
+    expected_edge_type: REFERENCES
+    expected_method: textual
+    notes: Untyped notifier argument falls back to REFERENCES, never CALLS
+
+  # --- external / stdlib negatives (2 sites; must NOT resolve to repo symbols) ---
+  - id: cs41
+    path: shop/workflow.py
+    line: 49
+    caller: shop.workflow.flow_dynamic_and_external
+    callee_expr: json.dumps
+    expected_target: null
+    expected_edge_type: null
+    expected_method: null
+    notes: Stdlib call must remain unresolved (no repo edge)
+
+  - id: cs42
+    path: shop/reporting.py
+    line: 31
+    caller: shop.reporting.ReportBuilder.build
+    callee_expr: math.ceil
+    expected_target: null
+    expected_edge_type: null
+    expected_method: null
+    notes: Stdlib math call must remain unresolved (no repo edge)
