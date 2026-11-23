@@ -220,6 +220,17 @@ class Store:
     def get_symbol(self, symbol_id: int) -> Symbol:
         return Symbol.model_validate(self._get("symbols", symbol_id))
 
+    def list_symbols(self, revision_id: int) -> list[Symbol]:
+        with self._lock:
+            rows = self.conn.execute(
+                "SELECT s.* FROM symbols s"
+                " JOIN files f ON f.id = s.file_id"
+                " WHERE f.revision_id = ?"
+                " ORDER BY s.id",
+                (revision_id,),
+            ).fetchall()
+        return [Symbol.model_validate(dict(r)) for r in rows]
+
     # --------------------------------------------------------------------------------- edges
 
     def add_edge(self, edge: EdgeIn) -> Edge:
@@ -247,6 +258,17 @@ class Store:
 
     def get_chunk(self, chunk_id: int) -> Chunk:
         return Chunk.model_validate(self._get("chunks", chunk_id))
+
+    def list_chunks(self, revision_id: int) -> list[Chunk]:
+        with self._lock:
+            rows = self.conn.execute(
+                "SELECT c.* FROM chunks c"
+                " JOIN files f ON f.id = c.file_id"
+                " WHERE f.revision_id = ?"
+                " ORDER BY c.id",
+                (revision_id,),
+            ).fetchall()
+        return [Chunk.model_validate(dict(r)) for r in rows]
 
     # ---------------------------------------------------------------------------------- jobs
 
