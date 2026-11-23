@@ -2,6 +2,7 @@
 
 from plumbline.parser.base import (
     LanguageParser,
+    ParsedCall,
     ParsedImport,
     ParsedSymbol,
     ParseResult,
@@ -21,6 +22,7 @@ __all__ = [
     "LanguageParser",
     "ModuleResolver",
     "ParseResult",
+    "ParsedCall",
     "ParsedImport",
     "ParsedSymbol",
     "ParserCoverage",

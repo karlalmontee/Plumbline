@@ -31,6 +31,18 @@ class ParsedImport:
 
 
 @dataclass(frozen=True, slots=True)
+class ParsedCall:
+    """A single call site extracted from source code."""
+
+    callee_expr: str
+    callee_name: str
+    receiver: str | None
+    enclosing_symbol: str
+    start_line: int
+    end_line: int
+
+
+@dataclass(frozen=True, slots=True)
 class ParsedSymbol:
     """A single symbol extracted from source code with 1-based inclusive line spans."""
 
@@ -43,6 +55,7 @@ class ParsedSymbol:
     docstring: str | None = None
     is_async: bool = False
     decorators: tuple[str, ...] = ()
+    bases: tuple[str, ...] = ()
     parent_qualified_name: str | None = None
 
 
@@ -55,6 +68,7 @@ class ParseResult:
     module_name: str
     symbols: tuple[ParsedSymbol, ...]
     imports: tuple[ParsedImport, ...] = ()
+    calls: tuple[ParsedCall, ...] = ()
     dunder_all: tuple[str, ...] | None = None
     has_errors: bool = False
     parse_status: ParseStatus = ParseStatus.OK

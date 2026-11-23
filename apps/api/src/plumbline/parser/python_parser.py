@@ -14,7 +14,7 @@ import tree_sitter
 import tree_sitter_python
 
 from plumbline.db.models import ParseStatus, SymbolKind
-from plumbline.parser.base import ParsedImport, ParsedSymbol, ParseResult
+from plumbline.parser.base import ParsedCall, ParsedImport, ParsedSymbol, ParseResult
 
 _PY_LANGUAGE = tree_sitter.Language(tree_sitter_python.language())
 _STRING_PREFIX_RE = re.compile(r"^[rRuUbBfF]{0,2}")
@@ -156,6 +156,7 @@ class PythonTreeSitterParser:
             )
         ]
         imports: list[ParsedImport] = []
+        calls: list[ParsedCall] = []
         dunder_all = _extract_dunder_all(root, source)
 
         self._walk_container(
@@ -165,6 +166,7 @@ class PythonTreeSitterParser:
             enclosing_kind=SymbolKind.MODULE,
             out=symbols,
             imports_out=imports,
+            calls_out=calls,
         )
 
         error_count = _count_syntax_errors(root)
@@ -177,6 +179,7 @@ class PythonTreeSitterParser:
             parse_status = ParseStatus.FAILED
             symbols = []
             imports = []
+            calls = []
             dunder_all = None
 
         return ParseResult(
@@ -185,6 +188,7 @@ class PythonTreeSitterParser:
             module_name=mod_name,
             symbols=tuple(symbols),
             imports=tuple(imports),
+            calls=tuple(calls),
             dunder_all=dunder_all,
             has_errors=has_errors,
             parse_status=parse_status,
@@ -200,19 +204,33 @@ class PythonTreeSitterParser:
         enclosing_kind: SymbolKind,
         out: list[ParsedSymbol],
         imports_out: list[ParsedImport],
+        calls_out: list[ParsedCall],
     ) -> None:
+        enclosing_qname = ".".join(scope_parts)
         for child in container.named_children:
             if child.type == "import_statement":
                 imports_out.extend(_extract_import_statement(child, source))
             elif child.type == "import_from_statement":
                 imports_out.extend(_extract_import_from_statement(child, source))
             elif child.type == "decorated_definition":
-                self._handle_decorated(child, source, scope_parts, enclosing_kind, out, imports_out)
+                self._handle_decorated(
+                    child, source, scope_parts, enclosing_kind, out, imports_out, calls_out
+                )
             elif child.type == "class_definition":
-                self._handle_class(child, child, (), source, scope_parts, out, imports_out)
+                self._handle_class(
+                    child, child, (), source, scope_parts, out, imports_out, calls_out
+                )
             elif child.type == "function_definition":
                 self._handle_function(
-                    child, child, (), source, scope_parts, enclosing_kind, out, imports_out
+                    child,
+                    child,
+                    (),
+                    source,
+                    scope_parts,
+                    enclosing_kind,
+                    out,
+                    imports_out,
+                    calls_out,
                 )
             elif child.type in (
                 "if_statement",
@@ -229,7 +247,11 @@ class PythonTreeSitterParser:
                 "block",
                 "ERROR",
             ):
-                self._walk_container(child, source, scope_parts, enclosing_kind, out, imports_out)
+                self._walk_container(
+                    child, source, scope_parts, enclosing_kind, out, imports_out, calls_out
+                )
+            else:
+                _collect_calls_in_expr(child, source, enclosing_qname, calls_out)
 
     def _handle_decorated(
         self,
@@ -239,27 +261,33 @@ class PythonTreeSitterParser:
         enclosing_kind: SymbolKind,
         out: list[ParsedSymbol],
         imports_out: list[ParsedImport],
+        calls_out: list[ParsedCall],
     ) -> None:
-        decorators = tuple(
-            _node_text(c, source).strip() for c in wrapper.named_children if c.type == "decorator"
-        )
+        enclosing_qname = ".".join(scope_parts)
+        decorators: list[str] = []
+        for child in wrapper.named_children:
+            if child.type == "decorator":
+                decorators.append(_node_text(child, source).strip())
+                _collect_calls_in_expr(child, source, enclosing_qname, calls_out)
         definition = wrapper.child_by_field_name("definition")
         if definition is None:
             return
+        dec_tuple = tuple(decorators)
         if definition.type == "class_definition":
             self._handle_class(
-                wrapper, definition, decorators, source, scope_parts, out, imports_out
+                wrapper, definition, dec_tuple, source, scope_parts, out, imports_out, calls_out
             )
         elif definition.type == "function_definition":
             self._handle_function(
                 wrapper,
                 definition,
-                decorators,
+                dec_tuple,
                 source,
                 scope_parts,
                 enclosing_kind,
                 out,
                 imports_out,
+                calls_out,
             )
 
     def _handle_class(
@@ -271,6 +299,7 @@ class PythonTreeSitterParser:
         scope_parts: list[str],
         out: list[ParsedSymbol],
         imports_out: list[ParsedImport],
+        calls_out: list[ParsedCall],
     ) -> None:
         name_node = defn.child_by_field_name("name")
         if name_node is None or name_node.is_missing or name_node.has_error:
@@ -295,12 +324,13 @@ class PythonTreeSitterParser:
                 signature=_extract_signature(defn, body, source),
                 docstring=_extract_docstring(body, source),
                 decorators=decorators,
+                bases=_extract_class_bases(defn, source),
                 parent_qualified_name=parent_qname,
             )
         )
         if body is not None:
             self._walk_container(
-                body, source, [*scope_parts, name], SymbolKind.CLASS, out, imports_out
+                body, source, [*scope_parts, name], SymbolKind.CLASS, out, imports_out, calls_out
             )
 
     def _handle_function(
@@ -313,6 +343,7 @@ class PythonTreeSitterParser:
         enclosing_kind: SymbolKind,
         out: list[ParsedSymbol],
         imports_out: list[ParsedImport],
+        calls_out: list[ParsedCall],
     ) -> None:
         name_node = defn.child_by_field_name("name")
         if name_node is None or name_node.is_missing or name_node.has_error:
@@ -346,7 +377,80 @@ class PythonTreeSitterParser:
             )
         )
         if body is not None:
-            self._walk_container(body, source, [*scope_parts, name], kind, out, imports_out)
+            self._walk_container(
+                body, source, [*scope_parts, name], kind, out, imports_out, calls_out
+            )
+
+
+def _extract_class_bases(defn: tree_sitter.Node, source: bytes) -> tuple[str, ...]:
+    """Extract base class expressions from a ``class_definition`` node."""
+    superclasses = defn.child_by_field_name("superclasses")
+    if superclasses is None:
+        return ()
+    bases: list[str] = []
+    for child in superclasses.named_children:
+        if child.is_missing or child.has_error or child.type in ("ERROR", "keyword_argument"):
+            continue
+        target = child.child_by_field_name("value") if child.type == "subscript" else child
+        if target is None or target.type not in ("identifier", "attribute"):
+            continue
+        text = _node_text(target, source).strip()
+        if text:
+            bases.append(text)
+    return tuple(bases)
+
+
+def _collect_calls_in_expr(
+    node: tree_sitter.Node,
+    source: bytes,
+    enclosing_symbol: str,
+    calls_out: list[ParsedCall],
+) -> None:
+    """Recursively collect ``call`` nodes within an expression or statement subtree."""
+    if node.type in ("function_definition", "class_definition", "decorated_definition"):
+        return
+    if node.type == "call":
+        func_node = node.child_by_field_name("function")
+        if func_node is not None and not func_node.is_missing and not func_node.has_error:
+            start_line, end_line = _line_span(node)
+            if func_node.type == "identifier":
+                name = _node_text(func_node, source).strip()
+                if name.isidentifier():
+                    calls_out.append(
+                        ParsedCall(
+                            callee_expr=name,
+                            callee_name=name,
+                            receiver=None,
+                            enclosing_symbol=enclosing_symbol,
+                            start_line=start_line,
+                            end_line=end_line,
+                        )
+                    )
+            elif func_node.type == "attribute":
+                obj_node = func_node.child_by_field_name("object")
+                attr_node = func_node.child_by_field_name("attribute")
+                if (
+                    obj_node is not None
+                    and attr_node is not None
+                    and not attr_node.is_missing
+                    and not attr_node.has_error
+                ):
+                    attr_name = _node_text(attr_node, source).strip()
+                    receiver = _node_text(obj_node, source).strip()
+                    callee_expr = _node_text(func_node, source).strip()
+                    if attr_name.isidentifier() and receiver:
+                        calls_out.append(
+                            ParsedCall(
+                                callee_expr=callee_expr,
+                                callee_name=attr_name,
+                                receiver=receiver,
+                                enclosing_symbol=enclosing_symbol,
+                                start_line=start_line,
+                                end_line=end_line,
+                            )
+                        )
+    for child in node.named_children:
+        _collect_calls_in_expr(child, source, enclosing_symbol, calls_out)
 
 
 def _extract_import_statement(node: tree_sitter.Node, source: bytes) -> list[ParsedImport]:

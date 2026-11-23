@@ -4,11 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from plumbline.db.models import ParserCoverage, ParseStatus, StatusCoverage
-from plumbline.ingest.scanner import ScannedFile
 from plumbline.parser.base import LanguageParser, ParseResult, ParserRegistry
 from plumbline.parser.python_parser import module_name_from_path
+
+if TYPE_CHECKING:
+    from plumbline.ingest.scanner import ScannedFile
 
 
 def parse_file_safe(parser: LanguageParser, path: str, source: bytes) -> ParseResult:

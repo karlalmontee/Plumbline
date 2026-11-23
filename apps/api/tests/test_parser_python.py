@@ -164,3 +164,25 @@ def test_parse_utils_extracts_sync_async_decorated_nested_and_nested_class() -> 
     assert label.parent_qualified_name == "pkg.utils.Container.Item"
     assert (label.start_line, label.end_line) == (30, 31)
     assert _span_text(lines, label).lstrip().startswith("def label(self) -> str:")
+
+
+def test_extracts_call_sites_and_class_bases() -> None:
+    src = (
+        b"import pkg.mod as m\n"
+        b"\n"
+        b"class Child(Base, m.Mixin, Generic[int], metaclass=Meta):\n"
+        b"    def run(self) -> int:\n"
+        b"        self.helper()\n"
+        b"        cls_val = m.compute(local_fn(1))\n"
+        b"        return cls_val\n"
+    )
+    parser = PythonTreeSitterParser()
+    res = parser.parse("pkg/child.py", src)
+
+    by_qname = {s.qualified_name: s for s in res.symbols}
+    assert by_qname["pkg.child.Child"].bases == ("Base", "m.Mixin", "Generic")
+
+    call_tuples = [(c.enclosing_symbol, c.receiver, c.callee_name, c.start_line) for c in res.calls]
+    assert ("pkg.child.Child.run", "self", "helper", 5) in call_tuples
+    assert ("pkg.child.Child.run", "m", "compute", 6) in call_tuples
+    assert ("pkg.child.Child.run", None, "local_fn", 6) in call_tuples
