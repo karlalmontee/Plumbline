@@ -105,6 +105,21 @@ class Repository(RepositoryIn):
     created_at: datetime
 
 
+class StatusCoverage(_Model):
+    files: int = Field(default=0, ge=0)
+    lines: int = Field(default=0, ge=0)
+
+
+class ParserCoverage(_Model):
+    ok: StatusCoverage = Field(default_factory=StatusCoverage)
+    partial: StatusCoverage = Field(default_factory=StatusCoverage)
+    failed: StatusCoverage = Field(default_factory=StatusCoverage)
+    unsupported: StatusCoverage = Field(default_factory=StatusCoverage)
+    total_files: int = Field(default=0, ge=0)
+    total_lines: int = Field(default=0, ge=0)
+    by_language: dict[str, dict[str, int]] = Field(default_factory=dict)
+
+
 class RevisionIn(_Model):
     repository_id: int
     commit_sha: str = Field(pattern=SHA_PATTERN)
@@ -113,6 +128,7 @@ class RevisionIn(_Model):
     config_hash: str = Field(min_length=1)
     status: RevisionStatus = RevisionStatus.PENDING
     indexed_at: datetime | None = None
+    parser_coverage: ParserCoverage | None = None
 
 
 class Revision(RevisionIn):

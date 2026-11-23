@@ -37,7 +37,13 @@ from plumbline.ingest.fetcher import (
     resolve_remote_ref,
     validate_ref,
 )
+from plumbline.ingest.persist import (
+    collect_revision_edges,
+    persist_parsed_revision,
+)
 from plumbline.ingest.scanner import ScanLimits, ScanReport, scan_snapshot
+from plumbline.parser import ParseResult, ParserRegistry, PythonTreeSitterParser, parse_snapshot
+from plumbline.resolver import ResolvedEdge
 from plumbline.security.secrets import redact
 from plumbline.security.url_validator import (
     CanonicalRepoURL,
@@ -51,6 +57,10 @@ PARSER_VERSION = "0.1.0-m1"
 
 RefResolverFn = Callable[[Repository, str, FetchLimits], str]
 SnapshotFetcherFn = Callable[[Repository, str, FetchLimits], AbstractContextManager[Snapshot]]
+ParsedTransformFn = Callable[
+    [list[ParseResult], list[ResolvedEdge]],
+    tuple[list[ParseResult], list[ResolvedEdge]],
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,11 +144,15 @@ class IndexingService:
         config: IndexConfig | None = None,
         resolve_ref: RefResolverFn | None = None,
         fetch_repo: SnapshotFetcherFn | None = None,
+        parser_registry: ParserRegistry | None = None,
+        transform_parsed: ParsedTransformFn | None = None,
     ) -> None:
         self.store = store
         self.config = config or IndexConfig()
         self._resolve_ref = resolve_ref or _default_ref_resolver
         self._fetch_repo = fetch_repo or _default_snapshot_fetcher
+        self._parser_registry = parser_registry or ParserRegistry([PythonTreeSitterParser()])
+        self._transform_parsed = transform_parsed
         # Single worker enforces SQLite's single-writer rule and bounds concurrent clones.
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="plumbline-index")
 
@@ -204,11 +218,11 @@ class IndexingService:
                 file_rows = _scan_report_to_file_rows(revision.id, report)
                 self.store.save_files_atomic(revision.id, file_rows)
 
-                # Stages after scanning are stubs until M2 (parsing) and M3 (graph).
-                self._stage_parse_stub(snap.path, revision.id, job.id)
+                self._stage_parse(snap.path, revision.id, job.id, report)
                 self._stage_graph_stub(revision.id, job.id)
 
-            # Mark revision ready ONLY after scan summary, skipped files and warnings are stored.
+            # Mark revision ready ONLY after scan summary, skipped files, warnings and
+            # parser coverage are stored.
             self.store.set_revision_status(revision.id, RevisionStatus.READY)
             self.store.update_job(job.id, stage="done", progress=1.0, status=JobStatus.SUCCEEDED)
         except Exception as exc:
@@ -217,8 +231,25 @@ class IndexingService:
             self.store.set_revision_status(revision.id, RevisionStatus.FAILED)
             self.store.update_job(job.id, status=JobStatus.FAILED, error=safe_error)
 
-    def _stage_parse_stub(self, _snapshot_root: Path, _revision_id: int, job_id: int) -> None:
+    def _stage_parse(
+        self, snapshot_root: Path, revision_id: int, job_id: int, report: ScanReport
+    ) -> None:
         self.store.update_job(job_id, stage="parse", progress=0.85)
+        results, coverage = parse_snapshot(snapshot_root, report.allowed, self._parser_registry)
+        edges = collect_revision_edges(results)
+        if self._transform_parsed is not None:
+            results, edges = self._transform_parsed(results, edges)
+        statuses = {res.path: res.parse_status for res in results}
+        self.store.update_file_parse_statuses(revision_id, statuses)
+        self.store.set_revision_parser_coverage(revision_id, coverage)
+        persist_parsed_revision(
+            self.store,
+            revision_id,
+            snapshot_root,
+            report.allowed,
+            results,
+            edges,
+        )
 
     def _stage_graph_stub(self, _revision_id: int, job_id: int) -> None:
         self.store.update_job(job_id, stage="graph", progress=0.95)
