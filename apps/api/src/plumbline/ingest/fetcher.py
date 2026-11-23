@@ -385,17 +385,25 @@ def fetch_from(
     limits: FetchLimits | None = None,
     work_root: Path | None = None,
     git_cmd: Sequence[str] = ("git",),
+    history_depth: int = 1,
+    partial_clone: bool = False,
 ) -> Iterator[Snapshot]:
     """Low-level hardened fetch of ``remote`` at ``ref`` (default: the remote's HEAD).
 
     The caller must already have validated ``remote``; production code should use
     ``fetch_snapshot``. ``allowed_protocol`` exists so tests can use a local ``file://`` fixture
     offline; it is the only transport git will accept for this call.
+
+    Set ``history_depth > 1`` (for example ``500``) to fetch a bounded commit-history window;
+    set ``partial_clone=True`` to pass ``--filter=blob:none`` so only commits/trees are fetched
+    for history (blobs for the checked-out commit are fetched on checkout).
     """
     if not re.fullmatch(r"[a-z]+", allowed_protocol) or not remote.startswith(
         f"{allowed_protocol}://"
     ):
         raise FetchError(FetchFailure.INVALID_REMOTE, "Remote does not use the allowed protocol.")
+    if history_depth < 1:
+        raise ValueError("history_depth must be >= 1")
     wanted = "HEAD" if ref is None else validate_ref(ref)
     limits = limits or FetchLimits.from_env()
 
@@ -404,17 +412,17 @@ def fetch_from(
         git = _Git(git_cmd, base_dir, allowed_protocol, limits)
         repo = base_dir / "repo"
         git.run("init", "--quiet", "--template=", str(repo))
-        git.run(
+        fetch_args = [
             "fetch",
             "--quiet",
-            "--depth=1",
+            f"--depth={history_depth}",
             "--no-tags",
             "--no-recurse-submodules",
-            "--end-of-options",
-            remote,
-            wanted,
-            cwd=repo,
-        )
+        ]
+        if partial_clone:
+            fetch_args.append("--filter=blob:none")
+        fetch_args.extend(["--end-of-options", remote, wanted])
+        git.run(*fetch_args, cwd=repo)
         sha = git.run("rev-parse", "--verify", "--end-of-options", "FETCH_HEAD^{commit}", cwd=repo)
         sha = sha.strip()
         if not SHA_RE.fullmatch(sha):
@@ -439,6 +447,8 @@ def fetch_snapshot(
     limits: FetchLimits | None = None,
     resolve: Resolver | None = None,
     work_root: Path | None = None,
+    history_depth: int = 1,
+    partial_clone: bool = False,
 ) -> Iterator[Snapshot]:
     """Fetch a validated GitHub repository over HTTPS, pinned to a commit SHA.
 
@@ -447,6 +457,12 @@ def fetch_snapshot(
     """
     ensure_public_resolution(repo.host, resolve)
     with fetch_from(
-        repo.url, ref, allowed_protocol="https", limits=limits, work_root=work_root
+        repo.url,
+        ref,
+        allowed_protocol="https",
+        limits=limits,
+        work_root=work_root,
+        history_depth=history_depth,
+        partial_clone=partial_clone,
     ) as snapshot:
         yield snapshot

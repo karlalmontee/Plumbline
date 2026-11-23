@@ -1,9 +1,11 @@
-"""Typed dependency graphs on NetworkX and architecture health analysis (spec section 4 & 8)."""
+"""Typed dependency graphs on NetworkX, health metrics, and git-history signals (spec §4 & §8)."""
 
 from plumbline.graph.builder import (
+    HISTORY_EDGE_TYPES,
     STRUCTURAL_EDGE_TYPES,
     RevisionGraph,
     build_graph_from_records,
+    build_history_graph,
     build_revision_graph,
 )
 from plumbline.graph.health import (
@@ -25,18 +27,47 @@ from plumbline.graph.health import (
     compute_architecture_health,
     detect_entry_points,
 )
+from plumbline.graph.history import (
+    DEFAULT_MAX_COMMITS,
+    DEFAULT_MAX_FILES_PER_COMMIT,
+    DEFAULT_MIN_CO_CHANGE_SUPPORT,
+    DEFAULT_TOP_HOTSPOTS,
+    CoChangeEdge,
+    CommitRecord,
+    FileChurn,
+    FunctionComplexity,
+    GitHistorySignals,
+    Hotspot,
+    ModuleOwnership,
+    compute_history_signals,
+    parse_name_only_log,
+    persist_history_edges,
+    read_bounded_history,
+)
 
 __all__ = [
+    "DEFAULT_MAX_COMMITS",
+    "DEFAULT_MAX_FILES_PER_COMMIT",
+    "DEFAULT_MIN_CO_CHANGE_SUPPORT",
+    "DEFAULT_TOP_HOTSPOTS",
+    "HISTORY_EDGE_TYPES",
     "STRUCTURAL_EDGE_TYPES",
     "ArchitectureHealth",
+    "CoChangeEdge",
+    "CommitRecord",
     "EntryPoint",
     "EntryPointKind",
+    "FileChurn",
+    "FunctionComplexity",
+    "GitHistorySignals",
     "GraphLevel",
     "GraphView",
     "GraphViewEdge",
     "GraphViewNode",
+    "Hotspot",
     "ImportCycle",
     "ModuleCoupling",
+    "ModuleOwnership",
     "ModuleSummary",
     "PackageCoupling",
     "RevisionGraph",
@@ -44,8 +75,13 @@ __all__ = [
     "StabilityViolation",
     "build_graph_from_records",
     "build_graph_view",
+    "build_history_graph",
     "build_revision_graph",
     "build_revision_overview",
     "compute_architecture_health",
+    "compute_history_signals",
     "detect_entry_points",
+    "parse_name_only_log",
+    "persist_history_edges",
+    "read_bounded_history",
 ]

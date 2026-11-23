@@ -43,6 +43,19 @@ class ParsedCall:
 
 
 @dataclass(frozen=True, slots=True)
+class ParsedRoute:
+    """An HTTP/WebSocket route decorator extracted from a FastAPI or Flask handler."""
+
+    framework: Literal["fastapi", "flask"]
+    http_methods: tuple[str, ...]
+    route_path: str
+    handler_symbol: str
+    decorator: str
+    start_line: int
+    end_line: int
+
+
+@dataclass(frozen=True, slots=True)
 class ParsedSymbol:
     """A single symbol extracted from source code with 1-based inclusive line spans."""
 
@@ -57,6 +70,7 @@ class ParsedSymbol:
     decorators: tuple[str, ...] = ()
     bases: tuple[str, ...] = ()
     parent_qualified_name: str | None = None
+    branch_count: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +83,8 @@ class ParseResult:
     symbols: tuple[ParsedSymbol, ...]
     imports: tuple[ParsedImport, ...] = ()
     calls: tuple[ParsedCall, ...] = ()
+    routes: tuple[ParsedRoute, ...] = ()
+    unsupported_frameworks: tuple[str, ...] = ()
     dunder_all: tuple[str, ...] | None = None
     has_errors: bool = False
     parse_status: ParseStatus = ParseStatus.OK

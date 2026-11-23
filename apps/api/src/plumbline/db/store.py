@@ -18,6 +18,7 @@ from plumbline.db.models import (
     ChunkIn,
     Edge,
     EdgeIn,
+    EdgeOrigin,
     EdgeType,
     File,
     FileIn,
@@ -250,6 +251,50 @@ class Store:
                 (revision_id, edge_type.value),
             ).fetchall()
         return [Edge.model_validate(dict(r)) for r in rows]
+
+    def replace_history_edges(self, revision_id: int, edges: Sequence[EdgeIn]) -> list[Edge]:
+        """Atomically replace only ``CO_CHANGES_WITH`` (``origin=history``) edges for a revision.
+
+        Structural edges are never touched.
+        """
+        for e in edges:
+            if (
+                e.revision_id != revision_id
+                or e.edge_type is not EdgeType.CO_CHANGES_WITH
+                or e.origin is not EdgeOrigin.HISTORY
+            ):
+                raise ValueError(
+                    "replace_history_edges only accepts CO_CHANGES_WITH edges with origin=history"
+                )
+        with self._lock, _integrity(), self.conn:
+            self.conn.execute(
+                "DELETE FROM edges WHERE revision_id = ? AND edge_type = ?",
+                (revision_id, EdgeType.CO_CHANGES_WITH.value),
+            )
+            if edges:
+                self.conn.executemany(
+                    "INSERT INTO edges"
+                    " (revision_id, source_id, target_id, edge_type, origin,"
+                    "  resolution_method, confidence, evidence_file_id,"
+                    "  evidence_start, evidence_end)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    [
+                        (
+                            e.revision_id,
+                            e.source_id,
+                            e.target_id,
+                            e.edge_type.value,
+                            e.origin.value,
+                            None if e.resolution_method is None else e.resolution_method.value,
+                            e.confidence,
+                            e.evidence_file_id,
+                            e.evidence_start,
+                            e.evidence_end,
+                        )
+                        for e in edges
+                    ],
+                )
+        return self.list_edges(revision_id, EdgeType.CO_CHANGES_WITH)
 
     # -------------------------------------------------------------------------------- chunks
 

@@ -96,8 +96,62 @@ def collect_revision_edges(results: Sequence[ParseResult]) -> list[ResolvedEdge]
 
     # 3. EXTENDS, CALLS, and REFERENCES edges from the call resolver.
     call_resolver = CallResolver(results)
-    edges.extend(call_resolver.resolve_extends())
-    edges.extend(call_resolver.resolve_all())
+    extends_edges = call_resolver.resolve_extends()
+    call_edges = call_resolver.resolve_all()
+    edges.extend(extends_edges)
+    edges.extend(call_edges)
+
+    # 4. ROUTES_TO edges from FastAPI/Flask route decorators:
+    #    module -> handler (origin=parser) and handler -> resolved service calls (origin=resolver).
+    resolved_calls_by_caller: dict[str, list[ResolvedEdge]] = {}
+    for ce in call_edges:
+        if ce.edge_type is EdgeType.CALLS and ce.origin is EdgeOrigin.RESOLVER:
+            resolved_calls_by_caller.setdefault(ce.source_symbol, []).append(ce)
+
+    for res in results:
+        if not res.routes or res.module_name not in known_symbols:
+            continue
+        seen_route_targets: set[tuple[str, str]] = set()
+        for route in res.routes:
+            if route.handler_symbol not in known_symbols:
+                continue
+            pair = (res.module_name, route.handler_symbol)
+            if pair not in seen_route_targets:
+                seen_route_targets.add(pair)
+                edges.append(
+                    ResolvedEdge(
+                        source_symbol=res.module_name,
+                        target_symbol=route.handler_symbol,
+                        edge_type=EdgeType.ROUTES_TO,
+                        origin=EdgeOrigin.PARSER,
+                        resolution_method=None,
+                        confidence=1.0,
+                        evidence_path=res.path,
+                        evidence_start=route.start_line,
+                        evidence_end=route.end_line,
+                    )
+                )
+            for callee_edge in resolved_calls_by_caller.get(route.handler_symbol, ()):
+                if callee_edge.target_symbol == route.handler_symbol:
+                    continue
+                svc_pair = (route.handler_symbol, callee_edge.target_symbol)
+                if svc_pair in seen_route_targets:
+                    continue
+                seen_route_targets.add(svc_pair)
+                edges.append(
+                    ResolvedEdge(
+                        source_symbol=route.handler_symbol,
+                        target_symbol=callee_edge.target_symbol,
+                        edge_type=EdgeType.ROUTES_TO,
+                        origin=EdgeOrigin.RESOLVER,
+                        resolution_method=callee_edge.resolution_method,
+                        confidence=callee_edge.confidence,
+                        evidence_path=callee_edge.evidence_path,
+                        evidence_start=callee_edge.evidence_start,
+                        evidence_end=callee_edge.evidence_end,
+                    )
+                )
+
     return edges
 
 

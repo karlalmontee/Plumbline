@@ -77,9 +77,10 @@ def test_builds_symbol_and_file_graphs_for_all_structural_edge_types_preserving_
 
     rev_graph = build_revision_graph(store, rev_id)
 
-    # All 5 structural edge types exist in symbol_graph.
+    # All 5 non-route structural edge types exist in symbol_graph (ROUTES_TO is tested
+    # separately against fixtures/py_routes in test_routes_extraction.py).
     sym_edge_types = {d["edge_type"] for d in rev_graph.symbol_edges()}
-    assert sym_edge_types == STRUCTURAL_EDGE_TYPES
+    assert sym_edge_types == STRUCTURAL_EDGE_TYPES - {EdgeType.ROUTES_TO}
 
     # Cross-file structural edge types exist in file_graph.
     file_edge_types = {d["edge_type"] for d in rev_graph.file_edges()}

@@ -14,10 +14,45 @@ import tree_sitter
 import tree_sitter_python
 
 from plumbline.db.models import ParseStatus, SymbolKind
-from plumbline.parser.base import ParsedCall, ParsedImport, ParsedSymbol, ParseResult
+from plumbline.parser.base import ParsedCall, ParsedImport, ParsedRoute, ParsedSymbol, ParseResult
+from plumbline.parser.routes import extract_routes
 
 _PY_LANGUAGE = tree_sitter.Language(tree_sitter_python.language())
 _STRING_PREFIX_RE = re.compile(r"^[rRuUbBfF]{0,2}")
+_BRANCH_NODE_TYPES: frozenset[str] = frozenset(
+    {
+        "if_statement",
+        "elif_clause",
+        "for_statement",
+        "while_statement",
+        "except_clause",
+        "with_statement",
+        "conditional_expression",
+        "boolean_operator",
+        "case_clause",
+        "if_clause",
+    }
+)
+
+
+def _count_branch_nodes(body: tree_sitter.Node | None) -> int:
+    """Count branch-like AST nodes inside a function/method body (complexity proxy).
+
+    Does not descend into nested ``function_definition`` or ``class_definition`` blocks so each
+    nested symbol tracks its own branch count without double-counting.
+    """
+    if body is None:
+        return 0
+    count = 0
+    stack: list[tree_sitter.Node] = list(body.named_children)
+    while stack:
+        node = stack.pop()
+        if node.type in ("function_definition", "class_definition"):
+            continue
+        if node.type in _BRANCH_NODE_TYPES:
+            count += 1
+        stack.extend(node.named_children)
+    return count
 
 
 def module_name_from_path(rel_path: str) -> str:
@@ -169,12 +204,17 @@ class PythonTreeSitterParser:
             calls_out=calls,
         )
 
+        routes: tuple[ParsedRoute, ...] = ()
+        unsupported_frameworks: tuple[str, ...] = ()
+
         error_count = _count_syntax_errors(root)
         has_errors = bool(root.has_error) or error_count > 0
         if not has_errors:
             parse_status = ParseStatus.OK
+            routes, unsupported_frameworks = extract_routes(imports, symbols)
         elif len(symbols) > 1 or len(imports) > 0 or _has_valid_top_level_statement(root):
             parse_status = ParseStatus.PARTIAL
+            routes, unsupported_frameworks = extract_routes(imports, symbols)
         else:
             parse_status = ParseStatus.FAILED
             symbols = []
@@ -189,6 +229,8 @@ class PythonTreeSitterParser:
             symbols=tuple(symbols),
             imports=tuple(imports),
             calls=tuple(calls),
+            routes=routes,
+            unsupported_frameworks=unsupported_frameworks,
             dunder_all=dunder_all,
             has_errors=has_errors,
             parse_status=parse_status,
@@ -374,6 +416,7 @@ class PythonTreeSitterParser:
                 is_async=_is_async_function(defn),
                 decorators=decorators,
                 parent_qualified_name=parent_qname,
+                branch_count=_count_branch_nodes(body),
             )
         )
         if body is not None:
