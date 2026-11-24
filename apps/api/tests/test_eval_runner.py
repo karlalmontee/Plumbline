@@ -123,3 +123,52 @@ def test_repopilot_eval_cli_runs_naive_and_lexical_reproducibly_offline(tmp_path
     assert first["chunk_count"] == second["chunk_count"]
     assert first["per_query"] == second["per_query"]
     assert second["symbol_metrics"]["mrr"] == 1.0
+
+
+def test_ablation_cli_runs_configs_a_to_f_and_writes_table_and_png(tmp_path: Path) -> None:
+    dataset_path = _write_fixture_dataset(tmp_path / "bench.yaml")
+    out_dir = tmp_path / "ablation_results"
+    cache_dir = tmp_path / "cache" / "repos"
+
+    rc = cli_main(
+        [
+            "ablation",
+            "--split",
+            "dev",
+            "--dataset",
+            str(dataset_path),
+            "--checkout-dir",
+            str(PY_BASIC_ROOT),
+            "--cache-dir",
+            str(cache_dir),
+            "--output-dir",
+            str(out_dir),
+            "--offline",
+            "--embedder-mode",
+            "fake",
+        ]
+    )
+    assert rc == 0
+
+    for cfg in ("naive", "lexical", "vector", "hybrid", "hybrid_graph", "hybrid_graph_code"):
+        cfg_json = out_dir / f"{cfg}.json"
+        assert cfg_json.is_file()
+        data = json.loads(cfg_json.read_text(encoding="utf-8"))
+        assert data["config"] == cfg
+        assert data["index_time_ms"] >= 0.0
+        assert data["p50_latency_ms"] >= 0.0
+        assert data["p95_latency_ms"] >= 0.0
+
+    summary_json = out_dir / "ablation_dev.json"
+    summary_md = out_dir / "ablation_dev.md"
+    chart_png = out_dir / "ablation_dev.png"
+
+    assert summary_json.is_file()
+    assert len(json.loads(summary_json.read_text(encoding="utf-8"))["results"]) == 6
+    md_text = summary_md.read_text(encoding="utf-8")
+    assert "A. Naive baseline" in md_text
+    assert "F. E + code embed" in md_text
+
+    png_bytes = chart_png.read_bytes()
+    assert png_bytes.startswith(b"\x89PNG\r\n\x1a\n")
+    assert len(png_bytes) > 1000
