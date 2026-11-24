@@ -241,6 +241,8 @@ def run_eval_config(
             vec_idx, _stats = FaissVectorIndex.build(chunks, embedder, cache=embedding_cache)
             chunk_count = len(chunks)
             index_time_ms = (time.perf_counter() - t0) * 1000.0
+            # Warm up the embedder before timing queries so cold weight load does not skew p95.
+            embedder.embed_query("warmup")
 
             results_by_qid: dict[str, list[RetrievedItem]] = {}
             latencies_ms: list[float] = []
@@ -321,6 +323,8 @@ def run_eval_config(
 
             chunk_count = len(chunks)
             index_time_ms = (time.perf_counter() - t0) * 1000.0
+            if embedder is not None:
+                embedder.embed_query("warmup")
 
             results_by_qid = {}
             latencies_ms = []

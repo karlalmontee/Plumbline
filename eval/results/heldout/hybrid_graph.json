@@ -1,0 +1,48 @@
+{
+  "config": "hybrid_graph",
+  "repo_name": "flask",
+  "canonical_url": "https://github.com/pallets/flask",
+  "commit_sha": "ab8149664182b662453a563161aa89013c806dc9",
+  "split": "test",
+  "embedder_model": "BAAI/bge-small-en-v1.5",
+  "embedder_mode": "real",
+  "query_count": 3,
+  "unanswerable_count": 2,
+  "chunk_count": 2136,
+  "index_time_ms": 1815.1,
+  "p50_latency_ms": 30.1,
+  "p95_latency_ms": 31.05,
+  "file_metrics": {
+    "recall_at_5": 1.0,
+    "recall_at_10": 1.0,
+    "mrr": 1.0
+  },
+  "symbol_metrics": {
+    "recall_at_5": 0.0,
+    "recall_at_10": 0.0,
+    "mrr": 0.0
+  },
+  "per_query": [
+    {
+      "question_id": "flask-test-01",
+      "file_recall_at_5": 1.0,
+      "file_recall_at_10": 1.0,
+      "file_rr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "question_id": "flask-test-02",
+      "file_recall_at_5": 1.0,
+      "file_recall_at_10": 1.0,
+      "file_rr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "question_id": "flask-test-03",
+      "file_recall_at_5": 1.0,
+      "file_recall_at_10": 1.0,
+      "file_rr": 1.0,
+      "first_relevant_rank": 1
+    }
+  ]
+}
