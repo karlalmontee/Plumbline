@@ -1,5 +1,27 @@
-"""Evaluation benchmark schema, manifest loader, and offline indexing helpers (M4)."""
+"""Evaluation benchmark schema, retrieval metrics, and citation validity checker (M4)."""
 
+from plumbline.eval.citations import (
+    CitationBatchReport,
+    CitationCandidate,
+    CitationCheckFailure,
+    CitationCheckResult,
+    IndexedFileIndex,
+    check_citation,
+    check_citations,
+)
+from plumbline.eval.metrics import (
+    MatchMode,
+    QueryEvalResult,
+    RetrievalMetricsReport,
+    RetrievedItem,
+    evaluate_retrieval,
+    first_relevant_rank,
+    mean_reciprocal_rank,
+    recall_at_5,
+    recall_at_10,
+    recall_at_k,
+    reciprocal_rank,
+)
 from plumbline.eval.schema import (
     BenchmarkDataset,
     BenchmarkQuestion,
@@ -16,8 +38,26 @@ __all__ = [
     "BenchmarkQuestion",
     "BenchmarkRepoRef",
     "BenchmarkReposManifest",
+    "CitationBatchReport",
+    "CitationCandidate",
+    "CitationCheckFailure",
+    "CitationCheckResult",
     "CitationSpan",
     "EvalSplit",
+    "IndexedFileIndex",
+    "MatchMode",
+    "QueryEvalResult",
+    "RetrievalMetricsReport",
+    "RetrievedItem",
+    "check_citation",
+    "check_citations",
+    "evaluate_retrieval",
+    "first_relevant_rank",
     "load_benchmark_dataset",
     "load_benchmark_repos",
+    "mean_reciprocal_rank",
+    "recall_at_5",
+    "recall_at_10",
+    "recall_at_k",
+    "reciprocal_rank",
 ]
