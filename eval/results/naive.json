@@ -4,16 +4,18 @@
   "canonical_url": "https://github.com/pallets/flask",
   "commit_sha": "ab8149664182b662453a563161aa89013c806dc9",
   "split": "dev",
+  "embedder_model": "fake:sentence-transformers/all-MiniLM-L6-v2",
+  "embedder_mode": "fake",
   "query_count": 8,
   "unanswerable_count": 2,
   "chunk_count": 990,
-  "index_time_ms": 429.3,
-  "p50_latency_ms": 1.6,
-  "p95_latency_ms": 1.9,
+  "index_time_ms": 7938.94,
+  "p50_latency_ms": 0.37,
+  "p95_latency_ms": 0.65,
   "file_metrics": {
-    "recall_at_5": 0.625,
+    "recall_at_5": 0.75,
     "recall_at_10": 0.75,
-    "mrr": 0.4062
+    "mrr": 0.525
   },
   "symbol_metrics": {
     "recall_at_5": 0.0,
@@ -44,38 +46,38 @@
     },
     {
       "question_id": "flask-dev-04",
-      "file_recall_at_5": 0.0,
+      "file_recall_at_5": 1.0,
       "file_recall_at_10": 1.0,
-      "file_rr": 0.1667,
-      "first_relevant_rank": 6
+      "file_rr": 0.5,
+      "first_relevant_rank": 2
     },
     {
       "question_id": "flask-dev-05",
-      "file_recall_at_5": 1.0,
-      "file_recall_at_10": 1.0,
-      "file_rr": 0.3333,
-      "first_relevant_rank": 3
-    },
-    {
-      "question_id": "flask-dev-06",
-      "file_recall_at_5": 1.0,
-      "file_recall_at_10": 1.0,
-      "file_rr": 0.25,
-      "first_relevant_rank": 4
-    },
-    {
-      "question_id": "flask-dev-07",
       "file_recall_at_5": 0.0,
       "file_recall_at_10": 0.0,
       "file_rr": 0.0,
       "first_relevant_rank": null
     },
     {
-      "question_id": "flask-dev-08",
+      "question_id": "flask-dev-06",
+      "file_recall_at_5": 1.0,
+      "file_recall_at_10": 1.0,
+      "file_rr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "question_id": "flask-dev-07",
       "file_recall_at_5": 1.0,
       "file_recall_at_10": 1.0,
       "file_rr": 0.5,
       "first_relevant_rank": 2
+    },
+    {
+      "question_id": "flask-dev-08",
+      "file_recall_at_5": 1.0,
+      "file_recall_at_10": 1.0,
+      "file_rr": 0.2,
+      "first_relevant_rank": 5
     }
   ]
 }

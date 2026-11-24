@@ -1,5 +1,6 @@
 """Evaluation benchmark schema, retrieval metrics, and citation validity checker (M4)."""
 
+from plumbline.eval.chart import render_ablation_bar_chart
 from plumbline.eval.citations import (
     CitationBatchReport,
     CitationCandidate,
@@ -24,10 +25,13 @@ from plumbline.eval.metrics import (
 )
 from plumbline.eval.runner import (
     VALID_CONFIGS,
+    EmbedderMode,
     EvalConfigName,
     EvalRunReport,
     ensure_dataset_checkout,
+    format_ablation_markdown,
     format_eval_markdown,
+    run_ablation_suite,
     run_eval_config,
     run_eval_from_paths,
     write_eval_outputs,
@@ -54,6 +58,7 @@ __all__ = [
     "CitationCheckFailure",
     "CitationCheckResult",
     "CitationSpan",
+    "EmbedderMode",
     "EvalConfigName",
     "EvalRunReport",
     "EvalSplit",
@@ -67,6 +72,7 @@ __all__ = [
     "ensure_dataset_checkout",
     "evaluate_retrieval",
     "first_relevant_rank",
+    "format_ablation_markdown",
     "format_eval_markdown",
     "load_benchmark_dataset",
     "load_benchmark_repos",
@@ -75,6 +81,8 @@ __all__ = [
     "recall_at_10",
     "recall_at_k",
     "reciprocal_rank",
+    "render_ablation_bar_chart",
+    "run_ablation_suite",
     "run_eval_config",
     "run_eval_from_paths",
     "write_eval_outputs",

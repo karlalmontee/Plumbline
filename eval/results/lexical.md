@@ -1,9 +1,10 @@
 # Eval Results: `lexical` (flask @ `ab8149664182`)
 
 - **Split:** `dev` (8 answerable, 2 unanswerable skipped)
+- **Embedder:** none
 - **Chunks indexed:** 2136
-- **Index time:** 1030.75 ms
-- **Query latency:** p50=3.29 ms, p95=4.85 ms
+- **Index time:** 2410.30 ms
+- **Query latency:** p50=6.65 ms, p95=10.80 ms
 
 | Config | Match | Recall@5 | Recall@10 | MRR |
 | :--- | :--- | ---: | ---: | ---: |
