@@ -1,7 +1,7 @@
 version: 1
 repo_name: flask
 canonical_url: https://github.com/pallets/flask
-commit_sha: 2efaec117637fa51c6c53588899002def7eee37a
+commit_sha: ab8149664182b662453a563161aa89013c806dc9
 description: >
   15 starter benchmark questions for pallets/flask @ 3.1.0 (10 dev, 5 test; 11 answerable,
   4 unanswerable). Every expected citation span is marked needs_review: true for manual

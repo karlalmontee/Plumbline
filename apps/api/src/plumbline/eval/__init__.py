@@ -22,6 +22,16 @@ from plumbline.eval.metrics import (
     recall_at_k,
     reciprocal_rank,
 )
+from plumbline.eval.runner import (
+    VALID_CONFIGS,
+    EvalConfigName,
+    EvalRunReport,
+    ensure_dataset_checkout,
+    format_eval_markdown,
+    run_eval_config,
+    run_eval_from_paths,
+    write_eval_outputs,
+)
 from plumbline.eval.schema import (
     BenchmarkDataset,
     BenchmarkQuestion,
@@ -34,6 +44,7 @@ from plumbline.eval.schema import (
 )
 
 __all__ = [
+    "VALID_CONFIGS",
     "BenchmarkDataset",
     "BenchmarkQuestion",
     "BenchmarkRepoRef",
@@ -43,6 +54,8 @@ __all__ = [
     "CitationCheckFailure",
     "CitationCheckResult",
     "CitationSpan",
+    "EvalConfigName",
+    "EvalRunReport",
     "EvalSplit",
     "IndexedFileIndex",
     "MatchMode",
@@ -51,8 +64,10 @@ __all__ = [
     "RetrievedItem",
     "check_citation",
     "check_citations",
+    "ensure_dataset_checkout",
     "evaluate_retrieval",
     "first_relevant_rank",
+    "format_eval_markdown",
     "load_benchmark_dataset",
     "load_benchmark_repos",
     "mean_reciprocal_rank",
@@ -60,4 +75,7 @@ __all__ = [
     "recall_at_10",
     "recall_at_k",
     "reciprocal_rank",
+    "run_eval_config",
+    "run_eval_from_paths",
+    "write_eval_outputs",
 ]

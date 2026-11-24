@@ -2,7 +2,7 @@ version: 1
 repos:
   - name: flask
     canonical_url: https://github.com/pallets/flask
-    commit_sha: 2efaec117637fa51c6c53588899002def7eee37a
+    commit_sha: ab8149664182b662453a563161aa89013c806dc9
     ref_label: "3.1.0"
     selected: true
     rationale: >
@@ -22,7 +22,7 @@ repos:
 
   - name: click
     canonical_url: https://github.com/pallets/click
-    commit_sha: d4ecb8a89a52ad3faacf3f1c65065d08c1d11c14
+    commit_sha: 934813e4d421071a1b3db3973c02fe2721359a6e
     ref_label: "8.1.8"
     selected: false
     rationale: >
