@@ -375,3 +375,44 @@ class Store:
                     ),
                 )
             return self.get_job(job_id)
+
+    # ---------------------------------------------------------------------- retrieval traces
+
+    def save_retrieval_trace(
+        self,
+        revision_id: int,
+        query: str,
+        trace_payload: Mapping[str, Any],
+    ) -> int:
+        """Persist a JSON retrieval trace for ``revision_id`` and return its row ID."""
+        return self._insert(
+            "retrieval_traces",
+            {
+                "revision_id": revision_id,
+                "query": query,
+                "trace_json": json.dumps(trace_payload),
+            },
+        )
+
+    def list_retrieval_traces(self, revision_id: int) -> list[dict[str, Any]]:
+        """Return persisted retrieval traces for ``revision_id`` (newest first)."""
+        with self._lock:
+            rows = self.conn.execute(
+                "SELECT id, revision_id, query, trace_json, created_at"
+                " FROM retrieval_traces"
+                " WHERE revision_id = ?"
+                " ORDER BY id DESC",
+                (revision_id,),
+            ).fetchall()
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            out.append(
+                {
+                    "id": int(r["id"]),
+                    "revision_id": int(r["revision_id"]),
+                    "query": str(r["query"]),
+                    "trace": json.loads(str(r["trace_json"])),
+                    "created_at": str(r["created_at"]),
+                }
+            )
+        return out
