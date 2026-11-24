@@ -4,18 +4,18 @@
   "canonical_url": "https://github.com/pallets/flask",
   "commit_sha": "ab8149664182b662453a563161aa89013c806dc9",
   "split": "dev",
-  "embedder_model": "fake:microsoft/unixcoder-base",
-  "embedder_mode": "fake",
+  "embedder_model": "microsoft/unixcoder-base",
+  "embedder_mode": "real",
   "query_count": 8,
   "unanswerable_count": 2,
   "chunk_count": 2136,
-  "index_time_ms": 5630.76,
-  "p50_latency_ms": 21.0,
-  "p95_latency_ms": 34.81,
+  "index_time_ms": 357657.33,
+  "p50_latency_ms": 57.29,
+  "p95_latency_ms": 65.51,
   "file_metrics": {
     "recall_at_5": 0.875,
     "recall_at_10": 0.875,
-    "mrr": 0.875
+    "mrr": 0.8125
   },
   "symbol_metrics": {
     "recall_at_5": 0.0,
@@ -34,8 +34,8 @@
       "question_id": "flask-dev-02",
       "file_recall_at_5": 1.0,
       "file_recall_at_10": 1.0,
-      "file_rr": 1.0,
-      "first_relevant_rank": 1
+      "file_rr": 0.5,
+      "first_relevant_rank": 2
     },
     {
       "question_id": "flask-dev-03",

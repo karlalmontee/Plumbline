@@ -1,10 +1,10 @@
 # Eval Results: `hybrid_graph` (flask @ `ab8149664182`)
 
 - **Split:** `dev` (8 answerable, 2 unanswerable skipped)
-- **Embedder:** fake:BAAI/bge-small-en-v1.5 (`fake`)
+- **Embedder:** BAAI/bge-small-en-v1.5 (`real`)
 - **Chunks indexed:** 2136
-- **Index time:** 4305.10 ms
-- **Query latency:** p50=21.10 ms, p95=34.18 ms
+- **Index time:** 2957.04 ms
+- **Query latency:** p50=47.62 ms, p95=1749.17 ms
 
 | Config | Match | Recall@5 | Recall@10 | MRR |
 | :--- | :--- | ---: | ---: | ---: |

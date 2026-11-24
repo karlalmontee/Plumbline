@@ -9,9 +9,9 @@
   "query_count": 8,
   "unanswerable_count": 2,
   "chunk_count": 2136,
-  "index_time_ms": 2410.3,
-  "p50_latency_ms": 6.65,
-  "p95_latency_ms": 10.8,
+  "index_time_ms": 1775.74,
+  "p50_latency_ms": 6.22,
+  "p95_latency_ms": 15.86,
   "file_metrics": {
     "recall_at_5": 0.875,
     "recall_at_10": 1.0,

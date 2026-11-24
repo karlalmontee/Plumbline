@@ -69,6 +69,7 @@ class SentenceTransformerEmbedder:
         dimension: int,
         *,
         query_prefix: str = "",
+        max_seq_length: int | None = None,
         device: str = "cpu",
     ) -> None:
         if dimension < 1:
@@ -76,6 +77,7 @@ class SentenceTransformerEmbedder:
         self._model_name = model_id
         self._dimension = dimension
         self._query_prefix = query_prefix
+        self._max_seq_length = max_seq_length
         self._device = device
         self._model: Any | None = None
 
@@ -96,7 +98,10 @@ class SentenceTransformerEmbedder:
                     "sentence-transformers is required to run real embedding models. "
                     'Install it with: pip install -e ".[embeddings]"'
                 ) from exc
-            self._model = st_mod.SentenceTransformer(self._model_name, device=self._device)
+            model = st_mod.SentenceTransformer(self._model_name, device=self._device)
+            if self._max_seq_length is not None:
+                model.max_seq_length = self._max_seq_length
+            self._model = model
         return self._model
 
     def embed_texts(self, texts: Sequence[str]) -> Float32Array:
@@ -152,9 +157,15 @@ class CodeEmbedder(SentenceTransformerEmbedder):
         model_id: str = UNIXCODER_MODEL,
         dimension: int = 768,
         *,
+        max_seq_length: int = 512,
         device: str = "cpu",
     ) -> None:
-        super().__init__(model_id, dimension=dimension, device=device)
+        super().__init__(
+            model_id,
+            dimension=dimension,
+            max_seq_length=max_seq_length,
+            device=device,
+        )
 
 
 class FakeDeterministicEmbedder:
