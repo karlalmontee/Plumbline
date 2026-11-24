@@ -29,6 +29,10 @@ dev = [
     "types-networkx>=3.3",
 ]
 
+[project.scripts]
+plumbline = "plumbline.cli:main"
+repopilot = "plumbline.cli:main"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/plumbline"]
 
