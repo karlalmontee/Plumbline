@@ -1,0 +1,389 @@
+{
+  "repo_name": "flask",
+  "canonical_url": "https://github.com/pallets/flask",
+  "commit_sha": "ab8149664182b662453a563161aa89013c806dc9",
+  "split": "test",
+  "provider_name": "mock",
+  "provider_mode": "mock",
+  "is_mock_baseline": true,
+  "model_name": "mock-investigator-v1",
+  "human_review_status": "not_reviewed",
+  "rubric_sample_size": 5,
+  "sample_counts": {
+    "total_questions": 5,
+    "answerable": 3,
+    "unanswerable": 2,
+    "errors": 0
+  },
+  "metrics": {
+    "citation_precision": 1.0,
+    "verified_claim_rate": 1.0,
+    "unsupported_claim_rate": 0.0,
+    "unverified_claim_rate": 0.0,
+    "abstention_accuracy": 0.0,
+    "false_abstention_rate": 0.0
+  },
+  "counts": {
+    "total_citations": 5,
+    "valid_citations": 5,
+    "total_claims": 5,
+    "non_abstention_claims": 5,
+    "verified_claims": 5,
+    "partial_claims": 0,
+    "inference_claims": 0,
+    "unverified_claims": 0,
+    "not_found_claims": 0,
+    "unanswerable_abstained": 0,
+    "answerable_abstained": 0
+  },
+  "per_question": [
+    {
+      "question_id": "flask-test-01",
+      "question": "How does Flask.url_for build an external or relative URL for an endpoint?",
+      "split": "test",
+      "answerable": true,
+      "category": "routing",
+      "investigation_status": "completed",
+      "abstained": false,
+      "answer_summary": "src.flask.helpers.url_for is defined in src/flask/helpers.py (lines 188-239) in commit ab8149664182.",
+      "tool_calls_used": 2,
+      "tokens_used": 1512,
+      "latency_ms": 46.06,
+      "total_citations": 1,
+      "valid_citations": 1,
+      "total_claims": 1,
+      "verified_claims": 1,
+      "partial_claims": 0,
+      "inference_claims": 0,
+      "unverified_claims": 0,
+      "not_found_claims": 0,
+      "expected_file_hit": false,
+      "claims": [
+        {
+          "id": "c1",
+          "kind": "fact",
+          "text": "src.flask.helpers.url_for is located in src/flask/helpers.py at lines 188-239.",
+          "status": "verified",
+          "reason": "All citation, identifier, graph-edge, and secret checks passed.",
+          "failures": [],
+          "identifiers": [
+            "url_for"
+          ],
+          "citations": [
+            {
+              "revision": "ab8149664182b662453a563161aa89013c806dc9",
+              "path": "src/flask/helpers.py",
+              "start_line": 188,
+              "end_line": 239,
+              "valid": true,
+              "failures": []
+            }
+          ]
+        }
+      ],
+      "trace": [
+        {
+          "step_index": 1,
+          "tool_name": "search_symbol",
+          "arguments": {
+            "query": "url_for"
+          },
+          "summary": "search_symbol('url_for') -> 3 hits",
+          "latency_ms": 15.78,
+          "ok": true
+        },
+        {
+          "step_index": 2,
+          "tool_name": "read_span",
+          "arguments": {
+            "path": "src/flask/helpers.py",
+            "start": 188,
+            "end": 239
+          },
+          "summary": "read_span(src/flask/helpers.py:188-239) -> 52 lines",
+          "latency_ms": 21.29,
+          "ok": true
+        }
+      ],
+      "error": null
+    },
+    {
+      "question_id": "flask-test-02",
+      "question": "How does Flask.handle_user_exception find and invoke a registered error handler?",
+      "split": "test",
+      "answerable": true,
+      "category": "error_handling",
+      "investigation_status": "completed",
+      "abstained": false,
+      "answer_summary": "src.flask.app.Flask.handle_user_exception is defined in src/flask/app.py (lines 779-809) in commit ab8149664182.",
+      "tool_calls_used": 2,
+      "tokens_used": 1754,
+      "latency_ms": 74.8,
+      "total_citations": 1,
+      "valid_citations": 1,
+      "total_claims": 1,
+      "verified_claims": 1,
+      "partial_claims": 0,
+      "inference_claims": 0,
+      "unverified_claims": 0,
+      "not_found_claims": 0,
+      "expected_file_hit": true,
+      "claims": [
+        {
+          "id": "c1",
+          "kind": "fact",
+          "text": "src.flask.app.Flask.handle_user_exception is located in src/flask/app.py at lines 779-809.",
+          "status": "verified",
+          "reason": "All citation, identifier, graph-edge, and secret checks passed.",
+          "failures": [],
+          "identifiers": [
+            "handle_user_exception"
+          ],
+          "citations": [
+            {
+              "revision": "ab8149664182b662453a563161aa89013c806dc9",
+              "path": "src/flask/app.py",
+              "start_line": 779,
+              "end_line": 809,
+              "valid": true,
+              "failures": []
+            }
+          ]
+        }
+      ],
+      "trace": [
+        {
+          "step_index": 1,
+          "tool_name": "search_symbol",
+          "arguments": {
+            "query": "handle_user_exception"
+          },
+          "summary": "search_symbol('handle_user_exception') -> 8 hits",
+          "latency_ms": 9.95,
+          "ok": true
+        },
+        {
+          "step_index": 2,
+          "tool_name": "read_span",
+          "arguments": {
+            "path": "src/flask/app.py",
+            "start": 779,
+            "end": 809
+          },
+          "summary": "read_span(src/flask/app.py:779-809) -> 31 lines",
+          "latency_ms": 53.49,
+          "ok": true
+        }
+      ],
+      "error": null
+    },
+    {
+      "question_id": "flask-test-03",
+      "question": "How does Flask.make_response convert a view return value into a Response object?",
+      "split": "test",
+      "answerable": true,
+      "category": "responses",
+      "investigation_status": "completed",
+      "abstained": false,
+      "answer_summary": "src.flask.helpers.make_response is defined in src/flask/helpers.py (lines 139-185) in commit ab8149664182.",
+      "tool_calls_used": 2,
+      "tokens_used": 1887,
+      "latency_ms": 41.04,
+      "total_citations": 1,
+      "valid_citations": 1,
+      "total_claims": 1,
+      "verified_claims": 1,
+      "partial_claims": 0,
+      "inference_claims": 0,
+      "unverified_claims": 0,
+      "not_found_claims": 0,
+      "expected_file_hit": false,
+      "claims": [
+        {
+          "id": "c1",
+          "kind": "fact",
+          "text": "src.flask.helpers.make_response is located in src/flask/helpers.py at lines 139-185.",
+          "status": "verified",
+          "reason": "All citation, identifier, graph-edge, and secret checks passed.",
+          "failures": [],
+          "identifiers": [
+            "make_response"
+          ],
+          "citations": [
+            {
+              "revision": "ab8149664182b662453a563161aa89013c806dc9",
+              "path": "src/flask/helpers.py",
+              "start_line": 139,
+              "end_line": 185,
+              "valid": true,
+              "failures": []
+            }
+          ]
+        }
+      ],
+      "trace": [
+        {
+          "step_index": 1,
+          "tool_name": "search_symbol",
+          "arguments": {
+            "query": "make_response"
+          },
+          "summary": "search_symbol('make_response') -> 9 hits",
+          "latency_ms": 10.11,
+          "ok": true
+        },
+        {
+          "step_index": 2,
+          "tool_name": "read_span",
+          "arguments": {
+            "path": "src/flask/helpers.py",
+            "start": 139,
+            "end": 185
+          },
+          "summary": "read_span(src/flask/helpers.py:139-185) -> 47 lines",
+          "latency_ms": 23.92,
+          "ok": true
+        }
+      ],
+      "error": null
+    },
+    {
+      "question_id": "flask-test-04",
+      "question": "Where in Flask is the built-in WebSocket frame parser and pub/sub broker implemented?",
+      "split": "test",
+      "answerable": false,
+      "category": "unanswerable",
+      "investigation_status": "completed",
+      "abstained": false,
+      "answer_summary": "docs/web-security.rst is defined in docs/web-security.rst (lines 161-200) in commit ab8149664182.",
+      "tool_calls_used": 2,
+      "tokens_used": 1511,
+      "latency_ms": 26.77,
+      "total_citations": 1,
+      "valid_citations": 1,
+      "total_claims": 1,
+      "verified_claims": 1,
+      "partial_claims": 0,
+      "inference_claims": 0,
+      "unverified_claims": 0,
+      "not_found_claims": 0,
+      "expected_file_hit": null,
+      "claims": [
+        {
+          "id": "c1",
+          "kind": "fact",
+          "text": "docs/web-security.rst is located in docs/web-security.rst at lines 161-200.",
+          "status": "verified",
+          "reason": "All citation, identifier, graph-edge, and secret checks passed.",
+          "failures": [],
+          "identifiers": [],
+          "citations": [
+            {
+              "revision": "ab8149664182b662453a563161aa89013c806dc9",
+              "path": "docs/web-security.rst",
+              "start_line": 161,
+              "end_line": 200,
+              "valid": true,
+              "failures": []
+            }
+          ]
+        }
+      ],
+      "trace": [
+        {
+          "step_index": 1,
+          "tool_name": "search_symbol",
+          "arguments": {
+            "query": "WebSocket"
+          },
+          "summary": "search_symbol('WebSocket') -> 7 hits",
+          "latency_ms": 4.89,
+          "ok": true
+        },
+        {
+          "step_index": 2,
+          "tool_name": "read_span",
+          "arguments": {
+            "path": "docs/web-security.rst",
+            "start": 161,
+            "end": 200
+          },
+          "summary": "read_span(docs/web-security.rst:161-200) -> 40 lines",
+          "latency_ms": 13.65,
+          "ok": true
+        }
+      ],
+      "error": null
+    },
+    {
+      "question_id": "flask-test-05",
+      "question": "How does Flask's internal gRPC server register protobuf service descriptors?",
+      "split": "test",
+      "answerable": false,
+      "category": "unanswerable",
+      "investigation_status": "completed",
+      "abstained": false,
+      "answer_summary": "tests.test_basic.test_g_iteration_protocol is defined in tests/test_basic.py (lines 1739-1744) in commit ab8149664182.",
+      "tool_calls_used": 2,
+      "tokens_used": 1457,
+      "latency_ms": 71.98,
+      "total_citations": 1,
+      "valid_citations": 1,
+      "total_claims": 1,
+      "verified_claims": 1,
+      "partial_claims": 0,
+      "inference_claims": 0,
+      "unverified_claims": 0,
+      "not_found_claims": 0,
+      "expected_file_hit": null,
+      "claims": [
+        {
+          "id": "c1",
+          "kind": "fact",
+          "text": "tests.test_basic.test_g_iteration_protocol is located in tests/test_basic.py at lines 1739-1744.",
+          "status": "verified",
+          "reason": "All citation, identifier, graph-edge, and secret checks passed.",
+          "failures": [],
+          "identifiers": [
+            "test_g_iteration_protocol"
+          ],
+          "citations": [
+            {
+              "revision": "ab8149664182b662453a563161aa89013c806dc9",
+              "path": "tests/test_basic.py",
+              "start_line": 1739,
+              "end_line": 1744,
+              "valid": true,
+              "failures": []
+            }
+          ]
+        }
+      ],
+      "trace": [
+        {
+          "step_index": 1,
+          "tool_name": "search_symbol",
+          "arguments": {
+            "query": "gRPC"
+          },
+          "summary": "search_symbol('gRPC') -> 10 hits",
+          "latency_ms": 9.38,
+          "ok": true
+        },
+        {
+          "step_index": 2,
+          "tool_name": "read_span",
+          "arguments": {
+            "path": "tests/test_basic.py",
+            "start": 1739,
+            "end": 1744
+          },
+          "summary": "read_span(tests/test_basic.py:1739-1744) -> 6 lines",
+          "latency_ms": 51.32,
+          "ok": true
+        }
+      ],
+      "error": null
+    }
+  ]
+}

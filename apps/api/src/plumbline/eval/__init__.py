@@ -1,5 +1,17 @@
-"""Evaluation benchmark schema, retrieval metrics, and citation validity checker (M4)."""
+"""Evaluation benchmark schema, retrieval metrics, and answer-quality harness (M4/M6)."""
 
+from plumbline.eval.answers import (
+    AnswerQualityReport,
+    ProviderMode,
+    QuestionAnswerEval,
+    build_offline_mock_provider,
+    evaluate_answers,
+    format_answer_eval_markdown,
+    format_human_rubric_sheet,
+    resolve_eval_provider,
+    run_answer_eval_from_paths,
+    write_answer_eval_outputs,
+)
 from plumbline.eval.chart import render_ablation_bar_chart
 from plumbline.eval.citations import (
     CitationBatchReport,
@@ -49,6 +61,7 @@ from plumbline.eval.schema import (
 
 __all__ = [
     "VALID_CONFIGS",
+    "AnswerQualityReport",
     "BenchmarkDataset",
     "BenchmarkQuestion",
     "BenchmarkRepoRef",
@@ -64,16 +77,22 @@ __all__ = [
     "EvalSplit",
     "IndexedFileIndex",
     "MatchMode",
+    "ProviderMode",
     "QueryEvalResult",
+    "QuestionAnswerEval",
     "RetrievalMetricsReport",
     "RetrievedItem",
+    "build_offline_mock_provider",
     "check_citation",
     "check_citations",
     "ensure_dataset_checkout",
+    "evaluate_answers",
     "evaluate_retrieval",
     "first_relevant_rank",
     "format_ablation_markdown",
+    "format_answer_eval_markdown",
     "format_eval_markdown",
+    "format_human_rubric_sheet",
     "load_benchmark_dataset",
     "load_benchmark_repos",
     "mean_reciprocal_rank",
@@ -82,8 +101,11 @@ __all__ = [
     "recall_at_k",
     "reciprocal_rank",
     "render_ablation_bar_chart",
+    "resolve_eval_provider",
     "run_ablation_suite",
+    "run_answer_eval_from_paths",
     "run_eval_config",
     "run_eval_from_paths",
+    "write_answer_eval_outputs",
     "write_eval_outputs",
 ]
