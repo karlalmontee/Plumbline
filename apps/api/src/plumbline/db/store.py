@@ -416,3 +416,55 @@ class Store:
                 }
             )
         return out
+
+    # --------------------------------------------------------------------------- tool_calls
+
+    def add_tool_call(
+        self,
+        investigation_id: str,
+        revision_id: int,
+        step_index: int,
+        tool_name: str,
+        arguments: Mapping[str, Any],
+        summary: str,
+        latency_ms: float,
+    ) -> int:
+        """Persist one investigator tool-call step and return its row ID."""
+        return self._insert(
+            "tool_calls",
+            {
+                "investigation_id": investigation_id,
+                "revision_id": revision_id,
+                "step_index": step_index,
+                "tool_name": tool_name,
+                "arguments_json": json.dumps(dict(arguments), sort_keys=True),
+                "summary": summary,
+                "latency_ms": max(0.0, float(latency_ms)),
+            },
+        )
+
+    def list_tool_calls(self, investigation_id: str) -> list[dict[str, Any]]:
+        """Return persisted tool-call steps for ``investigation_id`` in step order."""
+        with self._lock:
+            rows = self.conn.execute(
+                "SELECT id, investigation_id, revision_id, step_index, tool_name,"
+                "       arguments_json, summary, latency_ms, created_at"
+                " FROM tool_calls"
+                " WHERE investigation_id = ?"
+                " ORDER BY step_index ASC, id ASC",
+                (investigation_id,),
+            ).fetchall()
+        return [
+            {
+                "id": int(r["id"]),
+                "investigation_id": str(r["investigation_id"]),
+                "revision_id": int(r["revision_id"]),
+                "step_index": int(r["step_index"]),
+                "tool_name": str(r["tool_name"]),
+                "arguments": json.loads(str(r["arguments_json"])),
+                "summary": str(r["summary"]),
+                "latency_ms": float(r["latency_ms"]),
+                "created_at": str(r["created_at"]),
+            }
+            for r in rows
+        ]
