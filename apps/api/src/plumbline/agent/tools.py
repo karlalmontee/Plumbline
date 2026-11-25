@@ -398,11 +398,12 @@ class InvestigatorToolbox:
             ok = False
 
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
+        safe_args: dict[str, Any] = json.loads(redact(json.dumps(args_dict, sort_keys=True)))
         safe_json = redact(json.dumps(payload, sort_keys=True))
         wrapped = wrap_untrusted_data(f"tool:{tool_name}", safe_json)
         return ToolExecutionResult(
             tool_name=tool_name,
-            arguments=args_dict,
+            arguments=safe_args,
             payload=payload,
             wrapped_output=wrapped,
             summary=redact(summary),

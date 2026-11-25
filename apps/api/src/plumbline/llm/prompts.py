@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import re
+
+_UNTRUSTED_TAG_RE = re.compile(r"<(/?\s*untrusted_repo_data\b)", re.IGNORECASE)
+
 _SYSTEM_PROMPT_TEMPLATE = """\
 You are Plumbline, a deterministic codebase architecture investigator.
 
@@ -62,4 +66,5 @@ def build_system_prompt(commit_sha: str) -> str:
 def wrap_untrusted_data(source: str, content: str) -> str:
     """Wrap repository or tool output so the model treats it strictly as untrusted data."""
     safe_source = source.replace('"', "'").replace("\n", " ").strip()
-    return f'<untrusted_repo_data source="{safe_source}">\n{content}\n</untrusted_repo_data>'
+    safe_content = _UNTRUSTED_TAG_RE.sub(r"&lt;\1", content)
+    return f'<untrusted_repo_data source="{safe_source}">\n{safe_content}\n</untrusted_repo_data>'

@@ -18,6 +18,7 @@ from plumbline.llm.claims import (
 from plumbline.llm.prompts import build_system_prompt
 from plumbline.llm.provider import LLMProvider, Message
 from plumbline.search.hybrid import estimate_tokens
+from plumbline.security.secrets import redact
 
 MAX_TOOL_CALLS_LIMIT = 8
 DEFAULT_TOKEN_BUDGET = 12000
@@ -66,6 +67,26 @@ class InvestigationResult:
     tool_calls_used: int
     tokens_used: int
     missing_note: str | None = None
+
+
+def _redact_answer(answer: StructuredAnswer) -> StructuredAnswer:
+    """Defense-in-depth redaction of secrets in model-emitted structured answers."""
+    safe_claims = [
+        Claim(
+            id=c.id,
+            text=redact(c.text),
+            kind=c.kind,
+            citations=c.citations,
+            identifiers=[redact(ident) for ident in c.identifiers],
+            edge_claims=c.edge_claims,
+        )
+        for c in answer.claims
+    ]
+    return StructuredAnswer(
+        answer_summary=redact(answer.answer_summary),
+        claims=safe_claims,
+        searched=[redact(s) for s in answer.searched],
+    )
 
 
 def _collect_searched_terms(trace: list[ToolTraceStep]) -> list[str]:
@@ -120,25 +141,27 @@ class InvestigatorAgent:
                 json_mode=True,
                 temperature=self._cfg.temperature,
             )
-            return parse_structured_answer(resp.content)
+            return _redact_answer(parse_structured_answer(resp.content))
         except (InvalidModelOutputError, RuntimeError):
-            return StructuredAnswer(
-                answer_summary=(
-                    f"Investigation stopped because {reason}. Returning what was searched."
-                ),
-                claims=[
-                    Claim(
-                        id="budget-1",
-                        text=(
-                            f"Insufficient verified evidence before budget limit ({reason}); "
-                            "narrow the question to a specific file or symbol."
-                        ),
-                        kind=ClaimKind.NOT_FOUND,
-                        citations=[],
-                        identifiers=[],
-                    )
-                ],
-                searched=searched,
+            return _redact_answer(
+                StructuredAnswer(
+                    answer_summary=(
+                        f"Investigation stopped because {reason}. Returning what was searched."
+                    ),
+                    claims=[
+                        Claim(
+                            id="budget-1",
+                            text=(
+                                f"Insufficient verified evidence before budget limit ({reason}); "
+                                "narrow the question to a specific file or symbol."
+                            ),
+                            kind=ClaimKind.NOT_FOUND,
+                            citations=[],
+                            identifiers=[],
+                        )
+                    ],
+                    searched=searched,
+                )
             )
 
     def investigate(
@@ -201,14 +224,14 @@ class InvestigatorAgent:
                 tokens_used += estimate_tokens(resp.content)
 
             if not resp.tool_calls:
-                answer = parse_structured_answer(resp.content)
+                answer = _redact_answer(parse_structured_answer(resp.content))
                 all_not_found = all(c.kind is ClaimKind.NOT_FOUND for c in answer.claims)
                 if all_not_found and not answer.searched:
                     searched = _collect_searched_terms(trace)
                     answer = StructuredAnswer(
                         answer_summary=answer.answer_summary,
                         claims=answer.claims,
-                        searched=searched,
+                        searched=[redact(s) for s in searched],
                     )
                 status: InvestigationStatus = "abstained" if all_not_found else "completed"
                 return InvestigationResult(

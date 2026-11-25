@@ -343,8 +343,8 @@ def persist_parsed_revision(
                     kind=sym.kind,
                     start_line=sym.start_line,
                     end_line=sym.end_line,
-                    signature=sym.signature,
-                    docstring=sym.docstring,
+                    signature=redact(sym.signature) if sym.signature is not None else None,
+                    docstring=redact(sym.docstring) if sym.docstring is not None else None,
                 )
             )
             symbol_ids[sym.qualified_name] = saved_sym.id
