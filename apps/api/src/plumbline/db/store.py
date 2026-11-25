@@ -468,3 +468,43 @@ class Store:
             }
             for r in rows
         ]
+
+    # ------------------------------------------------------------------------- answer_cache
+
+    def get_cached_answer(
+        self,
+        commit_sha: str,
+        question_norm: str,
+        model_name: str,
+        config_hash: str,
+    ) -> dict[str, Any] | None:
+        """Return a cached verified answer payload or ``None`` on cache miss."""
+        with self._lock:
+            row = self.conn.execute(
+                "SELECT response_json FROM answer_cache"
+                " WHERE commit_sha = ? AND question_norm = ?"
+                "   AND model_name = ? AND config_hash = ?",
+                (commit_sha, question_norm, model_name, config_hash),
+            ).fetchone()
+        if row is None:
+            return None
+        parsed: dict[str, Any] = json.loads(str(row["response_json"]))
+        return parsed
+
+    def put_cached_answer(
+        self,
+        commit_sha: str,
+        question_norm: str,
+        model_name: str,
+        config_hash: str,
+        response_payload: Mapping[str, Any],
+    ) -> None:
+        """Store or replace a cached verified answer payload."""
+        serialized = json.dumps(dict(response_payload))
+        with self._lock, _integrity(), self.conn:
+            self.conn.execute(
+                "INSERT OR REPLACE INTO answer_cache"
+                " (commit_sha, question_norm, model_name, config_hash, response_json)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (commit_sha, question_norm, model_name, config_hash, serialized),
+            )
