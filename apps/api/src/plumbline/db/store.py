@@ -416,3 +416,95 @@ class Store:
                 }
             )
         return out
+
+    # --------------------------------------------------------------------------- tool_calls
+
+    def add_tool_call(
+        self,
+        investigation_id: str,
+        revision_id: int,
+        step_index: int,
+        tool_name: str,
+        arguments: Mapping[str, Any],
+        summary: str,
+        latency_ms: float,
+    ) -> int:
+        """Persist one investigator tool-call step and return its row ID."""
+        return self._insert(
+            "tool_calls",
+            {
+                "investigation_id": investigation_id,
+                "revision_id": revision_id,
+                "step_index": step_index,
+                "tool_name": tool_name,
+                "arguments_json": json.dumps(dict(arguments), sort_keys=True),
+                "summary": summary,
+                "latency_ms": max(0.0, float(latency_ms)),
+            },
+        )
+
+    def list_tool_calls(self, investigation_id: str) -> list[dict[str, Any]]:
+        """Return persisted tool-call steps for ``investigation_id`` in step order."""
+        with self._lock:
+            rows = self.conn.execute(
+                "SELECT id, investigation_id, revision_id, step_index, tool_name,"
+                "       arguments_json, summary, latency_ms, created_at"
+                " FROM tool_calls"
+                " WHERE investigation_id = ?"
+                " ORDER BY step_index ASC, id ASC",
+                (investigation_id,),
+            ).fetchall()
+        return [
+            {
+                "id": int(r["id"]),
+                "investigation_id": str(r["investigation_id"]),
+                "revision_id": int(r["revision_id"]),
+                "step_index": int(r["step_index"]),
+                "tool_name": str(r["tool_name"]),
+                "arguments": json.loads(str(r["arguments_json"])),
+                "summary": str(r["summary"]),
+                "latency_ms": float(r["latency_ms"]),
+                "created_at": str(r["created_at"]),
+            }
+            for r in rows
+        ]
+
+    # ------------------------------------------------------------------------- answer_cache
+
+    def get_cached_answer(
+        self,
+        commit_sha: str,
+        question_norm: str,
+        model_name: str,
+        config_hash: str,
+    ) -> dict[str, Any] | None:
+        """Return a cached verified answer payload or ``None`` on cache miss."""
+        with self._lock:
+            row = self.conn.execute(
+                "SELECT response_json FROM answer_cache"
+                " WHERE commit_sha = ? AND question_norm = ?"
+                "   AND model_name = ? AND config_hash = ?",
+                (commit_sha, question_norm, model_name, config_hash),
+            ).fetchone()
+        if row is None:
+            return None
+        parsed: dict[str, Any] = json.loads(str(row["response_json"]))
+        return parsed
+
+    def put_cached_answer(
+        self,
+        commit_sha: str,
+        question_norm: str,
+        model_name: str,
+        config_hash: str,
+        response_payload: Mapping[str, Any],
+    ) -> None:
+        """Store or replace a cached verified answer payload."""
+        serialized = json.dumps(dict(response_payload))
+        with self._lock, _integrity(), self.conn:
+            self.conn.execute(
+                "INSERT OR REPLACE INTO answer_cache"
+                " (commit_sha, question_norm, model_name, config_hash, response_json)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (commit_sha, question_norm, model_name, config_hash, serialized),
+            )
