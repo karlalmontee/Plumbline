@@ -15,12 +15,21 @@ export type RevisionGraphResponse = ApiSchemas["RevisionGraphResponse"];
 export type RevisionHealthResponse = ApiSchemas["RevisionHealthResponse"];
 export type AskRequest = ApiSchemas["AskRequest"];
 export type AskResponse = ApiSchemas["AskResponse"];
+export type VerifiedClaimResponse = ApiSchemas["VerifiedClaimResponse"];
+export type VerifiedCitationResponse = ApiSchemas["VerifiedCitationResponse"];
+export type VerifiedEdgeEvidenceResponse = ApiSchemas["VerifiedEdgeEvidenceResponse"];
+export type ToolTraceStepResponse = ApiSchemas["ToolTraceStepResponse"];
+export type FileLineResponse = ApiSchemas["FileLineResponse"];
+export type FileSpanResponse = ApiSchemas["FileSpanResponse"];
 export type ImpactRequest = ApiSchemas["ImpactRequest"];
 export type ImpactResponse = ApiSchemas["ImpactResponse"];
 export type ErrorResponse = ApiSchemas["ErrorResponse"];
 
 export type GraphQueryParams =
   paths["/api/revisions/{revision_id}/graph"]["get"]["parameters"]["query"];
+
+export type FileSpanQueryParams =
+  paths["/api/revisions/{revision_id}/files/span"]["get"]["parameters"]["query"];
 
 export class PlumblineApiError extends Error {
   readonly status: number;
@@ -183,6 +192,18 @@ export function createApiClient(options: ApiClientOptions = {}) {
       return request<AskResponse>(`/api/revisions/${revisionId}/ask`, {
         method: "POST",
         body: JSON.stringify(body),
+      });
+    },
+
+    getFileSpan(
+      revisionId: number,
+      params: FileSpanQueryParams,
+    ): Promise<FileSpanResponse> {
+      const qs = buildQueryString(
+        params as Record<string, string | number | boolean | null | undefined>,
+      );
+      return request<FileSpanResponse>(`/api/revisions/${revisionId}/files/span${qs}`, {
+        method: "GET",
       });
     },
 

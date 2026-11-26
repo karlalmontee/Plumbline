@@ -484,6 +484,109 @@
         }
       }
     },
+    "/api/revisions/{revision_id}/files/span": {
+      "get": {
+        "tags": [
+          "ask"
+        ],
+        "summary": "Read File Span",
+        "operationId": "read_file_span_api_revisions__revision_id__files_span_get",
+        "parameters": [
+          {
+            "name": "revision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Revision Id"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024,
+              "title": "Path"
+            }
+          },
+          {
+            "name": "start_line",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Start Line"
+            }
+          },
+          {
+            "name": "end_line",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End Line"
+            }
+          },
+          {
+            "name": "context_lines",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 40,
+              "minimum": 0,
+              "default": 10,
+              "title": "Context Lines"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileSpanResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -827,6 +930,108 @@
           "error"
         ],
         "title": "ErrorResponse"
+      },
+      "FileLineResponse": {
+        "properties": {
+          "line_number": {
+            "type": "integer",
+            "title": "Line Number"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "highlighted": {
+            "type": "boolean",
+            "title": "Highlighted"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "line_number",
+          "text",
+          "highlighted"
+        ],
+        "title": "FileLineResponse"
+      },
+      "FileSpanResponse": {
+        "properties": {
+          "revision_id": {
+            "type": "integer",
+            "title": "Revision Id"
+          },
+          "commit_sha": {
+            "type": "string",
+            "title": "Commit Sha"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "start_line": {
+            "type": "integer",
+            "title": "Start Line"
+          },
+          "end_line": {
+            "type": "integer",
+            "title": "End Line"
+          },
+          "highlight_start": {
+            "type": "integer",
+            "title": "Highlight Start"
+          },
+          "highlight_end": {
+            "type": "integer",
+            "title": "Highlight End"
+          },
+          "total_lines": {
+            "type": "integer",
+            "title": "Total Lines"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "snapshot",
+              "chunks"
+            ],
+            "title": "Source"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/FileLineResponse"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision_id",
+          "commit_sha",
+          "path",
+          "language",
+          "start_line",
+          "end_line",
+          "highlight_start",
+          "highlight_end",
+          "total_lines",
+          "source",
+          "lines"
+        ],
+        "title": "FileSpanResponse"
       },
       "GraphEdgeResponse": {
         "properties": {

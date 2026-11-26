@@ -170,3 +170,60 @@ def test_ask_endpoint_rate_limiting_and_structured_errors() -> None:
     err = r_429.json()["error"]
     assert err["code"] == "rate_limited"
     assert "request_id" in err
+
+
+def test_file_span_endpoint_returns_highlighted_lines_and_rejects_traversal() -> None:
+    store, rev_id = _seed_store()
+    app = create_app(
+        store=store,
+        snapshot_root_resolver=lambda _rid: PY_BASIC_ROOT,
+    )
+    client = TestClient(app)
+
+    res = client.get(
+        f"/api/revisions/{rev_id}/files/span",
+        params={"path": "pkg/service.py", "start_line": 12, "end_line": 15, "context_lines": 2},
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["revision_id"] == rev_id
+    assert body["commit_sha"] == PINNED_SHA
+    assert body["path"] == "pkg/service.py"
+    assert body["source"] == "snapshot"
+    assert body["highlight_start"] == 12
+    assert body["highlight_end"] == 15
+    assert body["start_line"] == 10
+    assert body["end_line"] == 17
+    highlighted = [ln["line_number"] for ln in body["lines"] if ln["highlighted"]]
+    assert highlighted == [12, 13, 14, 15]
+
+    # Traversal rejected with 400
+    bad = client.get(
+        f"/api/revisions/{rev_id}/files/span",
+        params={"path": "../secrets.env", "start_line": 1, "end_line": 2},
+    )
+    assert bad.status_code == 400
+    assert bad.json()["error"]["code"] == "bad_request"
+
+    # Missing file returns 404
+    missing = client.get(
+        f"/api/revisions/{rev_id}/files/span",
+        params={"path": "pkg/does_not_exist.py", "start_line": 1, "end_line": 2},
+    )
+    assert missing.status_code == 404
+    assert missing.json()["error"]["code"] == "not_found"
+
+
+def test_file_span_endpoint_falls_back_to_stored_chunks_when_snapshot_absent() -> None:
+    store, rev_id = _seed_store()
+    app = create_app(store=store, snapshot_root_resolver=None)
+    client = TestClient(app)
+
+    res = client.get(
+        f"/api/revisions/{rev_id}/files/span",
+        params={"path": "pkg/service.py", "start_line": 12, "end_line": 14, "context_lines": 1},
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["source"] == "chunks"
+    assert any(ln["highlighted"] and ln["line_number"] == 12 for ln in body["lines"])
