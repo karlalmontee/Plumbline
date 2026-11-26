@@ -1,0 +1,2489 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Plumbline API",
+    "version": "0.0.1"
+  },
+  "paths": {
+    "/api/repositories": {
+      "post": {
+        "tags": [
+          "ingest"
+        ],
+        "summary": "Register Repository",
+        "operationId": "register_repository_api_repositories_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRepositoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/repositories/{repository_id}/index": {
+      "post": {
+        "tags": [
+          "ingest"
+        ],
+        "summary": "Start Index",
+        "operationId": "start_index_api_repositories__repository_id__index_post",
+        "parameters": [
+          {
+            "name": "repository_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Repository Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/StartIndexRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartIndexResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "ingest"
+        ],
+        "summary": "Get Job",
+        "operationId": "get_job_api_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobStatusResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/revisions/{revision_id}/overview": {
+      "get": {
+        "tags": [
+          "graph"
+        ],
+        "summary": "Get Revision Overview",
+        "operationId": "get_revision_overview_api_revisions__revision_id__overview_get",
+        "parameters": [
+          {
+            "name": "revision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Revision Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionOverviewResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/revisions/{revision_id}/graph": {
+      "get": {
+        "tags": [
+          "graph"
+        ],
+        "summary": "Get Revision Graph",
+        "operationId": "get_revision_graph_api_revisions__revision_id__graph_get",
+        "parameters": [
+          {
+            "name": "revision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Revision Id"
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "file",
+                "module",
+                "symbol"
+              ],
+              "type": "string",
+              "default": "module",
+              "title": "Level"
+            }
+          },
+          {
+            "name": "max_nodes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2000,
+              "minimum": 1,
+              "default": 200,
+              "title": "Max Nodes"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionGraphResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/revisions/{revision_id}/health": {
+      "get": {
+        "tags": [
+          "graph"
+        ],
+        "summary": "Get Revision Health",
+        "operationId": "get_revision_health_api_revisions__revision_id__health_get",
+        "parameters": [
+          {
+            "name": "revision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Revision Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionHealthResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/revisions/{revision_id}/impact": {
+      "post": {
+        "tags": [
+          "impact"
+        ],
+        "summary": "Impact Revision",
+        "operationId": "impact_revision_api_revisions__revision_id__impact_post",
+        "parameters": [
+          {
+            "name": "revision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Revision Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImpactRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImpactResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/revisions/{revision_id}/ask": {
+      "post": {
+        "tags": [
+          "ask"
+        ],
+        "summary": "Ask Revision",
+        "operationId": "ask_revision_api_revisions__revision_id__ask_post",
+        "parameters": [
+          {
+            "name": "revision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Revision Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "Health",
+        "description": "Liveness: the process is up and serving requests.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "Ready",
+        "description": "Readiness: every registered dependency check passes.",
+        "operationId": "ready_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AskRequest": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Question"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "AskRequest"
+      },
+      "AskResponse": {
+        "properties": {
+          "revision_id": {
+            "type": "integer",
+            "title": "Revision Id"
+          },
+          "commit_sha": {
+            "type": "string",
+            "title": "Commit Sha"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "investigation_id": {
+            "type": "string",
+            "title": "Investigation Id"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "budget_exhausted",
+              "abstained"
+            ],
+            "title": "Status"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached"
+          },
+          "answer_summary": {
+            "type": "string",
+            "title": "Answer Summary"
+          },
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/VerifiedClaimResponse"
+            },
+            "type": "array",
+            "title": "Claims"
+          },
+          "searched": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Searched"
+          },
+          "status_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Status Counts"
+          },
+          "trace": {
+            "items": {
+              "$ref": "#/components/schemas/ToolTraceStepResponse"
+            },
+            "type": "array",
+            "title": "Trace"
+          },
+          "tool_calls_used": {
+            "type": "integer",
+            "title": "Tool Calls Used"
+          },
+          "tokens_used": {
+            "type": "integer",
+            "title": "Tokens Used"
+          },
+          "missing_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision_id",
+          "commit_sha",
+          "question",
+          "investigation_id",
+          "model",
+          "status",
+          "cached",
+          "answer_summary",
+          "claims",
+          "searched",
+          "status_counts",
+          "trace",
+          "tool_calls_used",
+          "tokens_used"
+        ],
+        "title": "AskResponse"
+      },
+      "ClaimKind": {
+        "type": "string",
+        "enum": [
+          "fact",
+          "inference",
+          "not_found"
+        ],
+        "title": "ClaimKind",
+        "description": "Epistemic status assigned by the model before deterministic verification."
+      },
+      "EdgeOrigin": {
+        "type": "string",
+        "enum": [
+          "parser",
+          "resolver",
+          "heuristic",
+          "history"
+        ],
+        "title": "EdgeOrigin"
+      },
+      "EdgeType": {
+        "type": "string",
+        "enum": [
+          "IMPORTS",
+          "DEFINES",
+          "CALLS",
+          "EXTENDS",
+          "ROUTES_TO",
+          "REFERENCES",
+          "CO_CHANGES_WITH"
+        ],
+        "title": "EdgeType"
+      },
+      "EntryPointResponse": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "main",
+              "cli",
+              "framework_app",
+              "route"
+            ],
+            "title": "Kind"
+          },
+          "module_name": {
+            "type": "string",
+            "title": "Module Name"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "symbol_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol Id"
+          },
+          "qualified_name": {
+            "type": "string",
+            "title": "Qualified Name"
+          },
+          "start_line": {
+            "type": "integer",
+            "title": "Start Line"
+          },
+          "end_line": {
+            "type": "integer",
+            "title": "End Line"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "module_name",
+          "path",
+          "symbol_id",
+          "qualified_name",
+          "start_line",
+          "end_line",
+          "reason"
+        ],
+        "title": "EntryPointResponse"
+      },
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "request_id"
+        ],
+        "title": "ErrorBody"
+      },
+      "ErrorCode": {
+        "type": "string",
+        "enum": [
+          "bad_request",
+          "validation_error",
+          "not_found",
+          "method_not_allowed",
+          "rate_limited",
+          "not_ready",
+          "internal_error"
+        ],
+        "title": "ErrorCode"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse"
+      },
+      "GraphEdgeResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "edge_type": {
+            "$ref": "#/components/schemas/EdgeType"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/EdgeOrigin"
+          },
+          "resolution_method": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResolutionMethod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "evidence_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Path"
+          },
+          "evidence_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Start"
+          },
+          "evidence_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence End"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "target",
+          "edge_type",
+          "origin",
+          "resolution_method",
+          "confidence",
+          "evidence_path",
+          "evidence_start",
+          "evidence_end"
+        ],
+        "title": "GraphEdgeResponse"
+      },
+      "GraphNodeResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "file",
+              "module",
+              "symbol"
+            ],
+            "title": "Level"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "module_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Module Name"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "start_line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Line"
+          },
+          "end_line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Line"
+          },
+          "fan_in": {
+            "type": "integer",
+            "title": "Fan In"
+          },
+          "fan_out": {
+            "type": "integer",
+            "title": "Fan Out"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "level",
+          "fan_in",
+          "fan_out"
+        ],
+        "title": "GraphNodeResponse"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "version"
+        ],
+        "title": "HealthResponse"
+      },
+      "ImpactItemResponse": {
+        "properties": {
+          "tier": {
+            "$ref": "#/components/schemas/ImpactTier"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "symbol_id": {
+            "type": "integer",
+            "title": "Symbol Id"
+          },
+          "edge_type": {
+            "$ref": "#/components/schemas/EdgeType"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/EdgeOrigin"
+          },
+          "resolution_method": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResolutionMethod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "via_symbol": {
+            "type": "string",
+            "title": "Via Symbol"
+          },
+          "evidence_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Path"
+          },
+          "evidence_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Start"
+          },
+          "evidence_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence End"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tier",
+          "depth",
+          "path",
+          "symbol",
+          "symbol_id",
+          "edge_type",
+          "origin",
+          "resolution_method",
+          "confidence",
+          "via_symbol",
+          "evidence_path",
+          "evidence_start",
+          "evidence_end",
+          "note"
+        ],
+        "title": "ImpactItemResponse"
+      },
+      "ImpactRequest": {
+        "properties": {
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "symbol_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol Id"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "depth": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 1.0,
+            "title": "Depth",
+            "default": 2
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ImpactRequest"
+      },
+      "ImpactResponse": {
+        "properties": {
+          "revision_id": {
+            "type": "integer",
+            "title": "Revision Id"
+          },
+          "commit_sha": {
+            "type": "string",
+            "title": "Commit Sha"
+          },
+          "target_type": {
+            "type": "string",
+            "enum": [
+              "symbol",
+              "file"
+            ],
+            "title": "Target Type"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "target_symbol_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Target Symbol Ids"
+          },
+          "target_paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Target Paths"
+          },
+          "max_depth": {
+            "type": "integer",
+            "title": "Max Depth"
+          },
+          "cycles_encountered": {
+            "type": "boolean",
+            "title": "Cycles Encountered"
+          },
+          "tier_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Tier Counts"
+          },
+          "direct_reference": {
+            "$ref": "#/components/schemas/ImpactTierBucketResponse"
+          },
+          "import_dependency": {
+            "$ref": "#/components/schemas/ImpactTierBucketResponse"
+          },
+          "type_relation": {
+            "$ref": "#/components/schemas/ImpactTierBucketResponse"
+          },
+          "heuristic_reference": {
+            "$ref": "#/components/schemas/ImpactTierBucketResponse"
+          },
+          "historical_co_change": {
+            "$ref": "#/components/schemas/ImpactTierBucketResponse"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision_id",
+          "commit_sha",
+          "target_type",
+          "target",
+          "target_symbol_ids",
+          "target_paths",
+          "max_depth",
+          "cycles_encountered",
+          "tier_counts",
+          "direct_reference",
+          "import_dependency",
+          "type_relation",
+          "heuristic_reference",
+          "historical_co_change"
+        ],
+        "title": "ImpactResponse"
+      },
+      "ImpactTier": {
+        "type": "string",
+        "enum": [
+          "direct_reference",
+          "import_dependency",
+          "type_relation",
+          "heuristic_reference",
+          "historical_co_change"
+        ],
+        "title": "ImpactTier",
+        "description": "Five strictly separated impact tiers from Spec Section 9."
+      },
+      "ImpactTierBucketResponse": {
+        "properties": {
+          "tier": {
+            "$ref": "#/components/schemas/ImpactTier"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ImpactItemResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tier",
+          "label",
+          "description",
+          "items"
+        ],
+        "title": "ImpactTierBucketResponse"
+      },
+      "ImportCycleResponse": {
+        "properties": {
+          "members": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Members"
+          },
+          "shortest_cycle": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Shortest Cycle"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "members",
+          "shortest_cycle"
+        ],
+        "title": "ImportCycleResponse"
+      },
+      "JobStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "running",
+          "succeeded",
+          "failed"
+        ],
+        "title": "JobStatus"
+      },
+      "JobStatusResponse": {
+        "properties": {
+          "job_id": {
+            "type": "integer",
+            "title": "Job Id"
+          },
+          "revision_id": {
+            "type": "integer",
+            "title": "Revision Id"
+          },
+          "repository_id": {
+            "type": "integer",
+            "title": "Repository Id"
+          },
+          "commit_sha": {
+            "type": "string",
+            "title": "Commit Sha"
+          },
+          "revision_status": {
+            "$ref": "#/components/schemas/RevisionStatus"
+          },
+          "stage": {
+            "type": "string",
+            "title": "Stage"
+          },
+          "progress": {
+            "type": "number",
+            "title": "Progress"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "scan_summary": {
+            "$ref": "#/components/schemas/ScanSummaryResponse"
+          },
+          "skipped_files": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedFileResponse"
+            },
+            "type": "array",
+            "title": "Skipped Files"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "job_id",
+          "revision_id",
+          "repository_id",
+          "commit_sha",
+          "revision_status",
+          "stage",
+          "progress",
+          "status",
+          "warnings",
+          "error",
+          "scan_summary",
+          "skipped_files",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "JobStatusResponse"
+      },
+      "ModuleCouplingResponse": {
+        "properties": {
+          "module_name": {
+            "type": "string",
+            "title": "Module Name"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "package": {
+            "type": "string",
+            "title": "Package"
+          },
+          "fan_in": {
+            "type": "integer",
+            "title": "Fan In"
+          },
+          "fan_out": {
+            "type": "integer",
+            "title": "Fan Out"
+          },
+          "instability": {
+            "type": "number",
+            "title": "Instability"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "module_name",
+          "path",
+          "package",
+          "fan_in",
+          "fan_out",
+          "instability"
+        ],
+        "title": "ModuleCouplingResponse"
+      },
+      "ModuleSummaryResponse": {
+        "properties": {
+          "module_name": {
+            "type": "string",
+            "title": "Module Name"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "package": {
+            "type": "string",
+            "title": "Package"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "parse_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ParseStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "symbol_count": {
+            "type": "integer",
+            "title": "Symbol Count"
+          },
+          "class_count": {
+            "type": "integer",
+            "title": "Class Count"
+          },
+          "function_count": {
+            "type": "integer",
+            "title": "Function Count"
+          },
+          "method_count": {
+            "type": "integer",
+            "title": "Method Count"
+          },
+          "imports": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Imports"
+          },
+          "imported_by": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Imported By"
+          },
+          "docstring": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Docstring"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "module_name",
+          "path",
+          "package",
+          "language",
+          "parse_status",
+          "symbol_count",
+          "class_count",
+          "function_count",
+          "method_count",
+          "imports",
+          "imported_by",
+          "docstring"
+        ],
+        "title": "ModuleSummaryResponse"
+      },
+      "PackageCouplingResponse": {
+        "properties": {
+          "package": {
+            "type": "string",
+            "title": "Package"
+          },
+          "module_count": {
+            "type": "integer",
+            "title": "Module Count"
+          },
+          "fan_in": {
+            "type": "integer",
+            "title": "Fan In"
+          },
+          "fan_out": {
+            "type": "integer",
+            "title": "Fan Out"
+          },
+          "instability": {
+            "type": "number",
+            "title": "Instability"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "package",
+          "module_count",
+          "fan_in",
+          "fan_out",
+          "instability"
+        ],
+        "title": "PackageCouplingResponse"
+      },
+      "ParseStatus": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "partial",
+          "failed"
+        ],
+        "title": "ParseStatus"
+      },
+      "ParserCoverage": {
+        "properties": {
+          "ok": {
+            "$ref": "#/components/schemas/StatusCoverage"
+          },
+          "partial": {
+            "$ref": "#/components/schemas/StatusCoverage"
+          },
+          "failed": {
+            "$ref": "#/components/schemas/StatusCoverage"
+          },
+          "unsupported": {
+            "$ref": "#/components/schemas/StatusCoverage"
+          },
+          "total_files": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Files",
+            "default": 0
+          },
+          "total_lines": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Lines",
+            "default": 0
+          },
+          "by_language": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "By Language"
+          },
+          "unsupported_frameworks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unsupported Frameworks"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ParserCoverage"
+      },
+      "ReadyResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ready",
+            "title": "Status"
+          },
+          "checks": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "type": "object",
+            "title": "Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "checks"
+        ],
+        "title": "ReadyResponse"
+      },
+      "RegisterRepositoryRequest": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "RegisterRepositoryRequest"
+      },
+      "RepositoryResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "canonical_url": {
+            "type": "string",
+            "title": "Canonical Url"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "provider",
+          "canonical_url",
+          "display_name",
+          "created_at"
+        ],
+        "title": "RepositoryResponse"
+      },
+      "ResolutionMethod": {
+        "type": "string",
+        "enum": [
+          "local_scope",
+          "import_map",
+          "module_attr",
+          "reexport",
+          "self_method",
+          "inheritance",
+          "textual"
+        ],
+        "title": "ResolutionMethod"
+      },
+      "RevisionGraphResponse": {
+        "properties": {
+          "revision_id": {
+            "type": "integer",
+            "title": "Revision Id"
+          },
+          "commit_sha": {
+            "type": "string",
+            "title": "Commit Sha"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "file",
+              "module",
+              "symbol"
+            ],
+            "title": "Level"
+          },
+          "node_cap": {
+            "type": "integer",
+            "title": "Node Cap"
+          },
+          "total_nodes": {
+            "type": "integer",
+            "title": "Total Nodes"
+          },
+          "total_edges": {
+            "type": "integer",
+            "title": "Total Edges"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/GraphNodeResponse"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/GraphEdgeResponse"
+            },
+            "type": "array",
+            "title": "Edges"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision_id",
+          "commit_sha",
+          "level",
+          "node_cap",
+          "total_nodes",
+          "total_edges",
+          "truncated",
+          "nodes",
+          "edges"
+        ],
+        "title": "RevisionGraphResponse"
+      },
+      "RevisionHealthResponse": {
+        "properties": {
+          "revision_id": {
+            "type": "integer",
+            "title": "Revision Id"
+          },
+          "commit_sha": {
+            "type": "string",
+            "title": "Commit Sha"
+          },
+          "module_count": {
+            "type": "integer",
+            "title": "Module Count"
+          },
+          "cycle_count": {
+            "type": "integer",
+            "title": "Cycle Count"
+          },
+          "cycles": {
+            "items": {
+              "$ref": "#/components/schemas/ImportCycleResponse"
+            },
+            "type": "array",
+            "title": "Cycles"
+          },
+          "modules": {
+            "items": {
+              "$ref": "#/components/schemas/ModuleCouplingResponse"
+            },
+            "type": "array",
+            "title": "Modules"
+          },
+          "packages": {
+            "items": {
+              "$ref": "#/components/schemas/PackageCouplingResponse"
+            },
+            "type": "array",
+            "title": "Packages"
+          },
+          "stability_violations": {
+            "items": {
+              "$ref": "#/components/schemas/StabilityViolationResponse"
+            },
+            "type": "array",
+            "title": "Stability Violations"
+          },
+          "entry_points": {
+            "items": {
+              "$ref": "#/components/schemas/EntryPointResponse"
+            },
+            "type": "array",
+            "title": "Entry Points"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision_id",
+          "commit_sha",
+          "module_count",
+          "cycle_count",
+          "cycles",
+          "modules",
+          "packages",
+          "stability_violations",
+          "entry_points"
+        ],
+        "title": "RevisionHealthResponse"
+      },
+      "RevisionOverviewResponse": {
+        "properties": {
+          "revision_id": {
+            "type": "integer",
+            "title": "Revision Id"
+          },
+          "repository_id": {
+            "type": "integer",
+            "title": "Repository Id"
+          },
+          "commit_sha": {
+            "type": "string",
+            "title": "Commit Sha"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RevisionStatus"
+          },
+          "parser_coverage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ParserCoverage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "file_count": {
+            "type": "integer",
+            "title": "File Count"
+          },
+          "symbol_count": {
+            "type": "integer",
+            "title": "Symbol Count"
+          },
+          "edge_count": {
+            "type": "integer",
+            "title": "Edge Count"
+          },
+          "languages": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Languages"
+          },
+          "edge_counts_by_type": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Edge Counts By Type"
+          },
+          "modules": {
+            "items": {
+              "$ref": "#/components/schemas/ModuleSummaryResponse"
+            },
+            "type": "array",
+            "title": "Modules"
+          },
+          "entry_points": {
+            "items": {
+              "$ref": "#/components/schemas/EntryPointResponse"
+            },
+            "type": "array",
+            "title": "Entry Points"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision_id",
+          "repository_id",
+          "commit_sha",
+          "status",
+          "parser_coverage",
+          "file_count",
+          "symbol_count",
+          "edge_count",
+          "languages",
+          "edge_counts_by_type",
+          "modules",
+          "entry_points"
+        ],
+        "title": "RevisionOverviewResponse"
+      },
+      "RevisionStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "indexing",
+          "ready",
+          "failed"
+        ],
+        "title": "RevisionStatus"
+      },
+      "ScanSummaryResponse": {
+        "properties": {
+          "allowed_count": {
+            "type": "integer",
+            "title": "Allowed Count"
+          },
+          "skipped_count": {
+            "type": "integer",
+            "title": "Skipped Count"
+          },
+          "total_bytes": {
+            "type": "integer",
+            "title": "Total Bytes"
+          },
+          "languages": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Languages"
+          },
+          "skip_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Skip Counts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "allowed_count",
+          "skipped_count",
+          "total_bytes",
+          "languages",
+          "skip_counts"
+        ],
+        "title": "ScanSummaryResponse"
+      },
+      "SkippedFileResponse": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "path",
+          "reason",
+          "size_bytes",
+          "language"
+        ],
+        "title": "SkippedFileResponse"
+      },
+      "StabilityViolationResponse": {
+        "properties": {
+          "source_module": {
+            "type": "string",
+            "title": "Source Module"
+          },
+          "target_module": {
+            "type": "string",
+            "title": "Target Module"
+          },
+          "source_instability": {
+            "type": "number",
+            "title": "Source Instability"
+          },
+          "target_instability": {
+            "type": "number",
+            "title": "Target Instability"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source_module",
+          "target_module",
+          "source_instability",
+          "target_instability"
+        ],
+        "title": "StabilityViolationResponse"
+      },
+      "StartIndexRequest": {
+        "properties": {
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StartIndexRequest"
+      },
+      "StartIndexResponse": {
+        "properties": {
+          "job_id": {
+            "type": "integer",
+            "title": "Job Id"
+          },
+          "revision_id": {
+            "type": "integer",
+            "title": "Revision Id"
+          },
+          "commit_sha": {
+            "type": "string",
+            "title": "Commit Sha"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "stage": {
+            "type": "string",
+            "title": "Stage"
+          },
+          "reused": {
+            "type": "boolean",
+            "title": "Reused"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "job_id",
+          "revision_id",
+          "commit_sha",
+          "status",
+          "stage",
+          "reused"
+        ],
+        "title": "StartIndexResponse"
+      },
+      "StatusCoverage": {
+        "properties": {
+          "files": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Files",
+            "default": 0
+          },
+          "lines": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Lines",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StatusCoverage"
+      },
+      "ToolTraceStepResponse": {
+        "properties": {
+          "step_index": {
+            "type": "integer",
+            "title": "Step Index"
+          },
+          "tool_name": {
+            "type": "string",
+            "title": "Tool Name"
+          },
+          "arguments": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Arguments"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "latency_ms": {
+            "type": "number",
+            "title": "Latency Ms"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "step_index",
+          "tool_name",
+          "arguments",
+          "summary",
+          "latency_ms",
+          "ok"
+        ],
+        "title": "ToolTraceStepResponse"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VerificationFailureCode": {
+        "type": "string",
+        "enum": [
+          "stale_revision",
+          "missing_path",
+          "invalid_span",
+          "span_out_of_bounds",
+          "missing_identifier",
+          "unbacked_edge_claim",
+          "secret_in_excerpt",
+          "no_citations"
+        ],
+        "title": "VerificationFailureCode",
+        "description": "Machine-readable reason a verification check failed."
+      },
+      "VerificationStatus": {
+        "type": "string",
+        "enum": [
+          "verified",
+          "partial",
+          "inference",
+          "unverified",
+          "not_found"
+        ],
+        "title": "VerificationStatus",
+        "description": "UI and API verification badge status from Spec Section 5."
+      },
+      "VerifiedCitationResponse": {
+        "properties": {
+          "revision": {
+            "type": "string",
+            "title": "Revision"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "start_line": {
+            "type": "integer",
+            "title": "Start Line"
+          },
+          "end_line": {
+            "type": "integer",
+            "title": "End Line"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "valid": {
+            "type": "boolean",
+            "title": "Valid"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/VerificationFailureCode"
+            },
+            "type": "array",
+            "title": "Failures"
+          },
+          "excerpt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excerpt"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision",
+          "path",
+          "start_line",
+          "end_line",
+          "symbol",
+          "valid",
+          "failures",
+          "excerpt",
+          "reason"
+        ],
+        "title": "VerifiedCitationResponse"
+      },
+      "VerifiedClaimResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ClaimKind"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/VerificationFailureCode"
+            },
+            "type": "array",
+            "title": "Failures"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/VerifiedCitationResponse"
+            },
+            "type": "array",
+            "title": "Citations"
+          },
+          "identifiers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Identifiers"
+          },
+          "missing_identifiers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Identifiers"
+          },
+          "edge_evidence": {
+            "items": {
+              "$ref": "#/components/schemas/VerifiedEdgeEvidenceResponse"
+            },
+            "type": "array",
+            "title": "Edge Evidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "kind",
+          "status",
+          "reason",
+          "failures",
+          "citations",
+          "identifiers",
+          "missing_identifiers",
+          "edge_evidence"
+        ],
+        "title": "VerifiedClaimResponse"
+      },
+      "VerifiedEdgeEvidenceResponse": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "edge_type": {
+            "type": "string",
+            "title": "Edge Type"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "resolution_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution Method"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "target",
+          "edge_type",
+          "origin",
+          "resolution_method",
+          "confidence"
+        ],
+        "title": "VerifiedEdgeEvidenceResponse"
+      }
+    }
+  }
+}
