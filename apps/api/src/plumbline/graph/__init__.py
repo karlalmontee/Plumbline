@@ -44,6 +44,14 @@ from plumbline.graph.history import (
     persist_history_edges,
     read_bounded_history,
 )
+from plumbline.graph.impact import (
+    MAX_IMPACT_DEPTH,
+    ImpactItem,
+    ImpactReport,
+    ImpactTier,
+    ImpactTierBucket,
+    analyze_impact,
+)
 
 __all__ = [
     "DEFAULT_MAX_COMMITS",
@@ -51,6 +59,7 @@ __all__ = [
     "DEFAULT_MIN_CO_CHANGE_SUPPORT",
     "DEFAULT_TOP_HOTSPOTS",
     "HISTORY_EDGE_TYPES",
+    "MAX_IMPACT_DEPTH",
     "STRUCTURAL_EDGE_TYPES",
     "ArchitectureHealth",
     "CoChangeEdge",
@@ -65,6 +74,10 @@ __all__ = [
     "GraphViewEdge",
     "GraphViewNode",
     "Hotspot",
+    "ImpactItem",
+    "ImpactReport",
+    "ImpactTier",
+    "ImpactTierBucket",
     "ImportCycle",
     "ModuleCoupling",
     "ModuleOwnership",
@@ -73,6 +86,7 @@ __all__ = [
     "RevisionGraph",
     "RevisionOverview",
     "StabilityViolation",
+    "analyze_impact",
     "build_graph_from_records",
     "build_graph_view",
     "build_history_graph",
