@@ -11,6 +11,11 @@ from plumbline.eval.answers import (
     format_answer_eval_markdown,
     run_answer_eval_from_paths,
 )
+from plumbline.eval.impact_validation import (
+    format_impact_validation_markdown,
+    validate_impact_against_history,
+    write_impact_validation_outputs,
+)
 from plumbline.eval.runner import (
     VALID_CONFIGS,
     EmbedderMode,
@@ -150,12 +155,85 @@ def _build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Number of evaluated answers to include in the human rubric sheet (default: all).",
     )
+
+    imp_p = sub.add_parser(
+        "eval-impact",
+        help="Validate tiered impact analysis against git history and write impact.json.",
+    )
+    imp_p.add_argument(
+        "--repo-path",
+        type=Path,
+        required=True,
+        help="Path to a local git checkout with commit history.",
+    )
+    imp_p.add_argument(
+        "--repo-name",
+        default="flask",
+        help="Repository display name (default: flask).",
+    )
+    imp_p.add_argument(
+        "--canonical-url",
+        default="https://github.com/pallets/flask",
+        help="Canonical GitHub URL for the repository.",
+    )
+    imp_p.add_argument(
+        "--commit-sha",
+        required=True,
+        help="Pinned 40-hex commit SHA to evaluate at.",
+    )
+    imp_p.add_argument(
+        "--depth",
+        type=int,
+        default=2,
+        help="Impact traversal depth (1..6, default: 2).",
+    )
+    imp_p.add_argument(
+        "--eval-commits",
+        type=int,
+        default=150,
+        help="Number of recent non-merge commits to scan for function changes (default: 150).",
+    )
+    imp_p.add_argument(
+        "--cochange-commits",
+        type=int,
+        default=400,
+        help="Number of older commits used to train historical co-change edges (default: 400).",
+    )
+    imp_p.add_argument(
+        "--max-samples",
+        type=int,
+        default=50,
+        help="Maximum function-change commits to evaluate (default: 50).",
+    )
+    imp_p.add_argument(
+        "--output-dir",
+        type=Path,
+        default=root / "eval" / "results",
+        help="Directory to write impact.json and impact.md.",
+    )
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
+
+    if args.command == "eval-impact":
+        imp_report = validate_impact_against_history(
+            args.repo_path,
+            repo_name=args.repo_name,
+            canonical_url=args.canonical_url,
+            commit_sha=args.commit_sha,
+            max_depth=args.depth,
+            eval_commits=args.eval_commits,
+            cochange_history_commits=args.cochange_commits,
+            max_samples=args.max_samples,
+        )
+        json_path, md_path = write_impact_validation_outputs(imp_report, args.output_dir)
+        print(format_impact_validation_markdown(imp_report))
+        print(f"Wrote {json_path} and {md_path}")
+        return 0
+
     split: EvalSplit = args.split
 
     if args.command == "eval-answers":

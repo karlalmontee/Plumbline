@@ -1,0 +1,693 @@
+{
+  "repo_name": "flask",
+  "canonical_url": "https://github.com/pallets/flask",
+  "commit_sha": "ab8149664182b662453a563161aa89013c806dc9",
+  "max_depth": 2,
+  "sample_counts": {
+    "commits_scanned": 200,
+    "commits_evaluated": 39,
+    "cochange_training_commits": 500,
+    "temporal_split_mode": "chronological_holdout_no_leakage"
+  },
+  "caveat": "Commits in git history frequently include unrelated edits (tests, documentation, changelog entries, or bundled refactors). Precision and recall against commit co-changes are therefore a noisy, approximate proxy rather than hand-labelled ground truth.",
+  "limitations": [
+    "Commits in git history frequently include unrelated edits (tests, documentation, changelog entries, or bundled refactors). Precision and recall against commit co-changes are therefore a noisy, approximate proxy rather than hand-labelled ground truth.",
+    "Function-line matching maps historical diff hunks onto symbols at the pinned HEAD commit (ab8149664182), so older commits where line numbers shifted significantly may miss or mis-map the modified function.",
+    "Dynamic dispatch, string-based decorators, and runtime plugin registrations are not visible to static AST/call resolution.",
+    "Co-change edges were trained on 500 strictly older commits (chronological_holdout_no_leakage) to prevent temporal leakage from the evaluated commits."
+  ],
+  "per_tier": {
+    "direct_reference": {
+      "tier": "direct_reference",
+      "commits_evaluated": 39,
+      "commits_with_predictions": 5,
+      "true_positives": 1,
+      "predicted_total": 10,
+      "ground_truth_total": 204,
+      "micro_precision": 0.1,
+      "micro_recall": 0.0049,
+      "macro_precision": 0.2,
+      "macro_recall": 0.0085
+    },
+    "import_dependency": {
+      "tier": "import_dependency",
+      "commits_evaluated": 39,
+      "commits_with_predictions": 13,
+      "true_positives": 0,
+      "predicted_total": 26,
+      "ground_truth_total": 204,
+      "micro_precision": 0.0,
+      "micro_recall": 0.0,
+      "macro_precision": 0.0,
+      "macro_recall": 0.0
+    },
+    "type_relation": {
+      "tier": "type_relation",
+      "commits_evaluated": 39,
+      "commits_with_predictions": 0,
+      "true_positives": 0,
+      "predicted_total": 0,
+      "ground_truth_total": 204,
+      "micro_precision": 0.0,
+      "micro_recall": 0.0,
+      "macro_precision": 0.0,
+      "macro_recall": 0.0
+    },
+    "heuristic_reference": {
+      "tier": "heuristic_reference",
+      "commits_evaluated": 39,
+      "commits_with_predictions": 19,
+      "true_positives": 9,
+      "predicted_total": 56,
+      "ground_truth_total": 204,
+      "micro_precision": 0.1607,
+      "micro_recall": 0.0441,
+      "macro_precision": 0.2588,
+      "macro_recall": 0.0692
+    },
+    "historical_co_change": {
+      "tier": "historical_co_change",
+      "commits_evaluated": 39,
+      "commits_with_predictions": 36,
+      "true_positives": 70,
+      "predicted_total": 498,
+      "ground_truth_total": 204,
+      "micro_precision": 0.1406,
+      "micro_recall": 0.3431,
+      "macro_precision": 0.1725,
+      "macro_recall": 0.3809
+    }
+  },
+  "all_structural_union": {
+    "tier": "all_structural_union",
+    "commits_evaluated": 39,
+    "commits_with_predictions": 27,
+    "true_positives": 10,
+    "predicted_total": 85,
+    "ground_truth_total": 204,
+    "micro_precision": 0.1176,
+    "micro_recall": 0.049,
+    "macro_precision": 0.1636,
+    "macro_recall": 0.0778
+  },
+  "sample_commits": [
+    {
+      "commit_sha": "4f7156f2c3271613b34d04040b502b9d7ae35eb9",
+      "target_path": "src/flask/app.py",
+      "target_symbol": "src.flask.app.Flask.create_url_adapter",
+      "ground_truth_files": [
+        "CHANGES.rst",
+        "docs/config.rst",
+        "tests/test_request.py"
+      ],
+      "predicted_by_tier": {
+        "direct_reference": [],
+        "import_dependency": [],
+        "type_relation": [],
+        "heuristic_reference": [
+          "examples/tutorial/flaskr/auth.py",
+          "examples/tutorial/flaskr/blog.py",
+          "src/flask/ctx.py",
+          "src/flask/helpers.py",
+          "tests/test_appctx.py",
+          "tests/test_basic.py",
+          "tests/test_blueprints.py",
+          "tests/test_converters.py",
+          "tests/test_helpers.py",
+          "tests/test_regression.py",
+          "tests/test_reqctx.py",
+          "tests/test_testing.py"
+        ],
+        "historical_co_change": [
+          "src/flask/__init__.py",
+          "src/flask/blueprints.py",
+          "src/flask/cli.py",
+          "src/flask/ctx.py",
+          "src/flask/debughelpers.py",
+          "src/flask/globals.py",
+          "src/flask/helpers.py",
+          "src/flask/json/__init__.py",
+          "src/flask/json/provider.py",
+          "src/flask/logging.py",
+          "src/flask/sansio/app.py",
+          "src/flask/sansio/blueprints.py",
+          "src/flask/sansio/scaffold.py",
+          "src/flask/sessions.py",
+          "src/flask/templating.py",
+          "src/flask/testing.py",
+          "src/flask/typing.py",
+          "src/flask/views.py",
+          "src/flask/wrappers.py",
+          "tests/conftest.py",
+          "tests/test_async.py",
+          "tests/test_basic.py",
+          "tests/test_blueprints.py",
+          "tests/test_cli.py",
+          "tests/test_helpers.py",
+          "tests/test_testing.py"
+        ]
+      }
+    },
+    {
+      "commit_sha": "4995a775df21a206b529403bc30d71795a994fd4",
+      "target_path": "src/flask/app.py",
+      "target_symbol": "src.flask.app.Flask.create_url_adapter",
+      "ground_truth_files": [
+        "CHANGES.rst",
+        "docs/config.rst",
+        "tests/test_basic.py",
+        "tests/test_blueprints.py"
+      ],
+      "predicted_by_tier": {
+        "direct_reference": [],
+        "import_dependency": [],
+        "type_relation": [],
+        "heuristic_reference": [
+          "examples/tutorial/flaskr/auth.py",
+          "examples/tutorial/flaskr/blog.py",
+          "src/flask/ctx.py",
+          "src/flask/helpers.py",
+          "tests/test_appctx.py",
+          "tests/test_basic.py",
+          "tests/test_blueprints.py",
+          "tests/test_converters.py",
+          "tests/test_helpers.py",
+          "tests/test_regression.py",
+          "tests/test_reqctx.py",
+          "tests/test_testing.py"
+        ],
+        "historical_co_change": [
+          "src/flask/__init__.py",
+          "src/flask/blueprints.py",
+          "src/flask/cli.py",
+          "src/flask/ctx.py",
+          "src/flask/debughelpers.py",
+          "src/flask/globals.py",
+          "src/flask/helpers.py",
+          "src/flask/json/__init__.py",
+          "src/flask/json/provider.py",
+          "src/flask/logging.py",
+          "src/flask/sansio/app.py",
+          "src/flask/sansio/blueprints.py",
+          "src/flask/sansio/scaffold.py",
+          "src/flask/sessions.py",
+          "src/flask/templating.py",
+          "src/flask/testing.py",
+          "src/flask/typing.py",
+          "src/flask/views.py",
+          "src/flask/wrappers.py",
+          "tests/conftest.py",
+          "tests/test_async.py",
+          "tests/test_basic.py",
+          "tests/test_blueprints.py",
+          "tests/test_cli.py",
+          "tests/test_helpers.py",
+          "tests/test_testing.py"
+        ]
+      }
+    },
+    {
+      "commit_sha": "e13373f838ab34027c5a80e16a6cb8262d41eab7",
+      "target_path": "src/flask/sessions.py",
+      "target_symbol": "src.flask.sessions.SecureCookieSessionInterface.get_signing_serializer",
+      "ground_truth_files": [
+        "CHANGES.rst",
+        "docs/config.rst",
+        "pyproject.toml",
+        "src/flask/app.py",
+        "tests/test_basic.py",
+        "tests/type_check/typing_app_decorators.py",
+        "tests/type_check/typing_error_handler.py",
+        "tests/type_check/typing_route.py"
+      ],
+      "predicted_by_tier": {
+        "direct_reference": [],
+        "import_dependency": [],
+        "type_relation": [],
+        "heuristic_reference": [
+          "src/flask/app.py",
+          "src/flask/testing.py"
+        ],
+        "historical_co_change": [
+          "src/flask/app.py",
+          "src/flask/helpers.py",
+          "tests/test_basic.py"
+        ]
+      }
+    },
+    {
+      "commit_sha": "2c3160304278d323da8485057770926d1b582579",
+      "target_path": "src/flask/cli.py",
+      "target_symbol": "src.flask.cli.ScriptInfo.__init__",
+      "ground_truth_files": [
+        "CHANGES.rst",
+        "tests/test_cli.py"
+      ],
+      "predicted_by_tier": {
+        "direct_reference": [],
+        "import_dependency": [
+          "src/flask/app.py"
+        ],
+        "type_relation": [],
+        "heuristic_reference": [],
+        "historical_co_change": [
+          "src/flask/app.py",
+          "src/flask/ctx.py",
+          "src/flask/debughelpers.py",
+          "src/flask/helpers.py",
+          "src/flask/templating.py",
+          "src/flask/testing.py",
+          "tests/test_cli.py",
+          "tests/test_testing.py"
+        ]
+      }
+    },
+    {
+      "commit_sha": "9efc1ebeeb431769897798cdf8de2c67dcbbc9c0",
+      "target_path": "src/flask/sessions.py",
+      "target_symbol": "src.flask.sessions.SessionInterface.get_cookie_samesite",
+      "ground_truth_files": [
+        "CHANGES.rst",
+        "docs/config.rst",
+        "src/flask/app.py",
+        "tests/test_basic.py"
+      ],
+      "predicted_by_tier": {
+        "direct_reference": [],
+        "import_dependency": [],
+        "type_relation": [],
+        "heuristic_reference": [
+          "src/flask/app.py",
+          "src/flask/testing.py"
+        ],
+        "historical_co_change": [
+          "src/flask/app.py",
+          "src/flask/helpers.py",
+          "tests/test_basic.py"
+        ]
+      }
+    },
+    {
+      "commit_sha": "c7a53888a1a514619b0611fd8b7928592f4ed612",
+      "target_path": "src/flask/wrappers.py",
+      "target_symbol": "src.flask.wrappers.Request.max_content_length",
+      "ground_truth_files": [
+        "CHANGES.rst",
+        "docs/config.rst",
+        "docs/web-security.rst",
+        "src/flask/app.py",
+        "tests/test_basic.py",
+        "tests/test_request.py"
+      ],
+      "predicted_by_tier": {
+        "direct_reference": [],
+        "import_dependency": [],
+        "type_relation": [],
+        "heuristic_reference": [],
+        "historical_co_change": [
+          "src/flask/app.py",
+          "src/flask/blueprints.py",
+          "src/flask/ctx.py",
+          "src/flask/helpers.py",
+          "src/flask/testing.py"
+        ]
+      }
+    },
+    {
+      "commit_sha": "1d610e44b396d11113bb6a5d168cc5e996a6dfb9",
+      "target_path": "src/flask/app.py",
+      "target_symbol": "src.flask.app.Flask.make_response",
+      "ground_truth_files": [
+        ".github/workflows/tests.yaml",
+        "CHANGES.rst",
+        "docs/async-await.rst",
+        "docs/extensiondev.rst",
+        "docs/installation.rst",
+        "pyproject.toml",
+        "src/flask/config.py",
+        "src/flask/helpers.py",
+        "src/flask/sansio/scaffold.py",
+        "src/flask/typing.py",
+        "tox.ini"
+      ],
+      "predicted_by_tier": {
+        "direct_reference": [],
+        "import_dependency": [],
+        "type_relation": [],
+        "heuristic_reference": [
+          "src/flask/helpers.py",
+          "tests/test_basic.py",
+          "tests/test_helpers.py",
+          "tests/test_views.py"
+        ],
+        "historical_co_change": [
+          "src/flask/__init__.py",
+          "src/flask/blueprints.py",
+          "src/flask/cli.py",
+          "src/flask/ctx.py",
+          "src/flask/debughelpers.py",
+          "src/flask/globals.py",
+          "src/flask/helpers.py",
+          "src/flask/json/__init__.py",
+          "src/flask/json/provider.py",
+          "src/flask/logging.py",
+          "src/flask/sansio/app.py",
+          "src/flask/sansio/blueprints.py",
+          "src/flask/sansio/scaffold.py",
+          "src/flask/sessions.py",
+          "src/flask/templating.py",
+          "src/flask/testing.py",
+          "src/flask/typing.py",
+          "src/flask/views.py",
+          "src/flask/wrappers.py",
+          "tests/conftest.py",
+          "tests/test_async.py",
+          "tests/test_basic.py",
+          "tests/test_blueprints.py",
+          "tests/test_cli.py",
+          "tests/test_helpers.py",
+          "tests/test_testing.py"
+        ]
+      }
+    },
+    {
+      "commit_sha": "9e831e915fa875423af0c0de8f53a3780055919e",
+      "target_path": "src/flask/app.py",
+      "target_symbol": "src.flask.app.Flask.open_resource",
+      "ground_truth_files": [
+        "pyproject.toml",
+        "src/flask/blueprints.py",
+        "src/flask/cli.py",
+        "src/flask/helpers.py",
+        "src/flask/sansio/app.py",
+        "src/flask/testing.py",
+        "src/flask/views.py",
+        "src/flask/wrappers.py",
+        "tox.ini"
+      ],
+      "predicted_by_tier": {
+        "direct_reference": [],
+        "import_dependency": [],
+        "type_relation": [],
+        "heuristic_reference": [
+          "examples/tutorial/flaskr/db.py",
+          "tests/test_helpers.py"
+        ],
+        "historical_co_change": [
+          "src/flask/__init__.py",
+          "src/flask/blueprints.py",
+          "src/flask/cli.py",
+          "src/flask/ctx.py",
+          "src/flask/debughelpers.py",
+          "src/flask/globals.py",
+          "src/flask/helpers.py",
+          "src/flask/json/__init__.py",
+          "src/flask/json/provider.py",
+          "src/flask/logging.py",
+          "src/flask/sansio/app.py",
+          "src/flask/sansio/blueprints.py",
+          "src/flask/sansio/scaffold.py",
+          "src/flask/sessions.py",
+          "src/flask/templating.py",
+          "src/flask/testing.py",
+          "src/flask/typing.py",
+          "src/flask/views.py",
+          "src/flask/wrappers.py",
+          "tests/conftest.py",
+          "tests/test_async.py",
+          "tests/test_basic.py",
+          "tests/test_blueprints.py",
+          "tests/test_cli.py",
+          "tests/test_helpers.py",
+          "tests/test_testing.py"
+        ]
+      }
+    },
+    {
+      "commit_sha": "b337d210583a3f5f84d0f70b56ae9a82b029dab5",
+      "target_path": "src/flask/json/provider.py",
+      "target_symbol": "src.flask.json.provider._default",
+      "ground_truth_files": [
+        ".github/workflows/publish.yaml",
+        ".github/workflows/tests.yaml",
+        ".pre-commit-config.yaml"
+      ],
+      "predicted_by_tier": {
+        "direct_reference": [],
+        "import_dependency": [
+          "src/flask/__init__.py",
+          "src/flask/json/__init__.py",
+          "src/flask/wrappers.py"
+        ],
+        "type_relation": [],
+        "heuristic_reference": [],
+        "historical_co_change": [
+          "src/flask/__init__.py",
+          "src/flask/app.py",
+          "src/flask/blueprints.py",
+          "src/flask/ctx.py",
+          "src/flask/debughelpers.py",
+          "src/flask/globals.py",
+          "src/flask/helpers.py",
+          "src/flask/json/__init__.py",
+          "src/flask/logging.py",
+          "src/flask/templating.py",
+          "src/flask/testing.py",
+          "tests/test_basic.py"
+        ]
+      }
+    },
+    {
+      "commit_sha": "176fdfa0002360670f698d3828cfff11f97349f0",
+      "target_path": "src/flask/helpers.py",
+      "target_symbol": "src.flask.helpers.stream_with_context",
+      "ground_truth_files": [
+        "src/flask/json/provider.py"
+      ],
+      "predicted_by_tier": {
+        "direct_reference": [
+          "src/flask/templating.py"
+        ],
+        "import_dependency": [
+          "src/flask/__init__.py",
+          "src/flask/templating.py"
+        ],
+        "type_relation": [],
+        "heuristic_reference": [
+          "tests/test_helpers.py",
+          "tests/test_testing.py"
+        ],
+        "historical_co_change": [
+          "src/flask/__init__.py",
+          "src/flask/app.py",
+          "src/flask/blueprints.py",
+          "src/flask/cli.py",
+          "src/flask/ctx.py",
+          "src/flask/debughelpers.py",
+          "src/flask/globals.py",
+          "src/flask/json/provider.py",
+          "src/flask/sessions.py",
+          "src/flask/templating.py",
+          "src/flask/testing.py",
+          "src/flask/wrappers.py",
+          "tests/conftest.py",
+          "tests/test_basic.py",
+          "tests/test_helpers.py",
+          "tests/test_testing.py"
+        ]
+      }
+    },
+    {
+      "commit_sha": "28d5a4d71824ff5823ae310e3fd014b48b33d583",
+      "target_path": "src/flask/app.py",
+      "target_symbol": "src.flask.app.Flask.send_static_file",
+      "ground_truth_files": [
+        "CHANGES.rst",
+        "src/flask/blueprints.py",
+        "tests/test_helpers.py"
+      ],
+      "predicted_by_tier": {
+        "direct_reference": [],
+        "import_dependency": [],
+        "type_relation": [],
+        "heuristic_reference": [
+          "tests/test_blueprints.py",
+          "tests/test_helpers.py"
+        ],
+        "historical_co_change": [
+          "src/flask/__init__.py",
+          "src/flask/blueprints.py",
+          "src/flask/cli.py",
+          "src/flask/ctx.py",
+          "src/flask/debughelpers.py",
+          "src/flask/globals.py",
+          "src/flask/helpers.py",
+          "src/flask/json/__init__.py",
+          "src/flask/json/provider.py",
+          "src/flask/logging.py",
+          "src/flask/sansio/app.py",
+          "src/flask/sansio/blueprints.py",
+          "src/flask/sansio/scaffold.py",
+          "src/flask/sessions.py",
+          "src/flask/templating.py",
+          "src/flask/testing.py",
+          "src/flask/typing.py",
+          "src/flask/views.py",
+          "src/flask/wrappers.py",
+          "tests/conftest.py",
+          "tests/test_async.py",
+          "tests/test_basic.py",
+          "tests/test_blueprints.py",
+          "tests/test_cli.py",
+          "tests/test_helpers.py",
+          "tests/test_testing.py"
+        ]
+      }
+    },
+    {
+      "commit_sha": "d718ecf6d3dfc4656d262154c59672437c1ea075",
+      "target_path": "src/flask/sansio/app.py",
+      "target_symbol": "src.flask.sansio.app.App.add_url_rule",
+      "ground_truth_files": [
+        "CHANGES.rst",
+        "docs/config.rst",
+        "src/flask/app.py"
+      ],
+      "predicted_by_tier": {
+        "direct_reference": [
+          "src/flask/app.py"
+        ],
+        "import_dependency": [],
+        "type_relation": [],
+        "heuristic_reference": [
+          "src/flask/sansio/blueprints.py"
+        ],
+        "historical_co_change": [
+          "src/flask/app.py",
+          "src/flask/blueprints.py",
+          "src/flask/sansio/blueprints.py",
+          "src/flask/sansio/scaffold.py"
+        ]
+      }
+    },
+    {
+      "commit_sha": "5fdce4c331ac530280cc941179d364a07f4a1088",
+      "target_path": "src/flask/app.py",
+      "target_symbol": "src.flask.app.Flask.__init__",
+      "ground_truth_files": [
+        "CHANGES.rst",
+        "src/flask/blueprints.py",
+        "src/flask/sansio/app.py",
+        "src/flask/sansio/scaffold.py"
+      ],
+      "predicted_by_tier": {
+        "direct_reference": [],
+        "import_dependency": [],
+        "type_relation": [],
+        "heuristic_reference": [],
+        "historical_co_change": [
+          "src/flask/__init__.py",
+          "src/flask/blueprints.py",
+          "src/flask/cli.py",
+          "src/flask/ctx.py",
+          "src/flask/debughelpers.py",
+          "src/flask/globals.py",
+          "src/flask/helpers.py",
+          "src/flask/json/__init__.py",
+          "src/flask/json/provider.py",
+          "src/flask/logging.py",
+          "src/flask/sansio/app.py",
+          "src/flask/sansio/blueprints.py",
+          "src/flask/sansio/scaffold.py",
+          "src/flask/sessions.py",
+          "src/flask/templating.py",
+          "src/flask/testing.py",
+          "src/flask/typing.py",
+          "src/flask/views.py",
+          "src/flask/wrappers.py",
+          "tests/conftest.py",
+          "tests/test_async.py",
+          "tests/test_basic.py",
+          "tests/test_blueprints.py",
+          "tests/test_cli.py",
+          "tests/test_helpers.py",
+          "tests/test_testing.py"
+        ]
+      }
+    },
+    {
+      "commit_sha": "db461112c70d5f2bf93c7a6ac27eeb665c232dd0",
+      "target_path": "src/flask/sessions.py",
+      "target_symbol": "src.flask.sessions.SessionInterface.save_session",
+      "ground_truth_files": [
+        "CHANGES.rst"
+      ],
+      "predicted_by_tier": {
+        "direct_reference": [],
+        "import_dependency": [],
+        "type_relation": [],
+        "heuristic_reference": [
+          "src/flask/app.py",
+          "src/flask/testing.py"
+        ],
+        "historical_co_change": [
+          "src/flask/app.py",
+          "src/flask/helpers.py",
+          "tests/test_basic.py"
+        ]
+      }
+    },
+    {
+      "commit_sha": "87d5f5b9a9697434e6d972b021201105eabb54e6",
+      "target_path": "src/flask/cli.py",
+      "target_symbol": "src.flask.cli.locate_app",
+      "ground_truth_files": [
+        ".devcontainer/on-create-command.sh",
+        ".editorconfig",
+        ".github/ISSUE_TEMPLATE/bug-report.md",
+        ".github/ISSUE_TEMPLATE/config.yml",
+        ".github/pull_request_template.md",
+        ".github/workflows/lock.yaml",
+        ".github/workflows/publish.yaml",
+        ".github/workflows/tests.yaml",
+        ".gitignore",
+        ".pre-commit-config.yaml",
+        ".readthedocs.yaml",
+        "LICENSE.txt",
+        "README.md",
+        "docs/conf.py",
+        "docs/index.rst",
+        "docs/license.rst",
+        "docs/web-security.rst",
+        "pyproject.toml",
+        "requirements/dev.in",
+        "requirements/docs.in",
+        "requirements/typing.in",
+        "src/flask/config.py",
+        "src/flask/json/tag.py",
+        "tests/test_json.py",
+        "tox.ini"
+      ],
+      "predicted_by_tier": {
+        "direct_reference": [],
+        "import_dependency": [
+          "src/flask/app.py"
+        ],
+        "type_relation": [],
+        "heuristic_reference": [
+          "tests/test_cli.py"
+        ],
+        "historical_co_change": [
+          "src/flask/app.py",
+          "src/flask/ctx.py",
+          "src/flask/debughelpers.py",
+          "src/flask/helpers.py",
+          "src/flask/templating.py",
+          "src/flask/testing.py",
+          "tests/test_cli.py",
+          "tests/test_testing.py"
+        ]
+      }
+    }
+  ]
+}
