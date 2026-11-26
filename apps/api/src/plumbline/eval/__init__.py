@@ -22,6 +22,17 @@ from plumbline.eval.citations import (
     check_citation,
     check_citations,
 )
+from plumbline.eval.impact_validation import (
+    IMPACT_VALIDATION_CAVEAT,
+    ImpactValidationReport,
+    MinedFunctionCommit,
+    TierValidationMetrics,
+    format_impact_validation_markdown,
+    mine_function_change_commits,
+    parse_commit_changed_lines,
+    validate_impact_against_history,
+    write_impact_validation_outputs,
+)
 from plumbline.eval.metrics import (
     MatchMode,
     QueryEvalResult,
@@ -60,6 +71,7 @@ from plumbline.eval.schema import (
 )
 
 __all__ = [
+    "IMPACT_VALIDATION_CAVEAT",
     "VALID_CONFIGS",
     "AnswerQualityReport",
     "BenchmarkDataset",
@@ -75,13 +87,16 @@ __all__ = [
     "EvalConfigName",
     "EvalRunReport",
     "EvalSplit",
+    "ImpactValidationReport",
     "IndexedFileIndex",
     "MatchMode",
+    "MinedFunctionCommit",
     "ProviderMode",
     "QueryEvalResult",
     "QuestionAnswerEval",
     "RetrievalMetricsReport",
     "RetrievedItem",
+    "TierValidationMetrics",
     "build_offline_mock_provider",
     "check_citation",
     "check_citations",
@@ -93,9 +108,12 @@ __all__ = [
     "format_answer_eval_markdown",
     "format_eval_markdown",
     "format_human_rubric_sheet",
+    "format_impact_validation_markdown",
     "load_benchmark_dataset",
     "load_benchmark_repos",
     "mean_reciprocal_rank",
+    "mine_function_change_commits",
+    "parse_commit_changed_lines",
     "recall_at_5",
     "recall_at_10",
     "recall_at_k",
@@ -106,6 +124,8 @@ __all__ = [
     "run_answer_eval_from_paths",
     "run_eval_config",
     "run_eval_from_paths",
+    "validate_impact_against_history",
     "write_answer_eval_outputs",
     "write_eval_outputs",
+    "write_impact_validation_outputs",
 ]
