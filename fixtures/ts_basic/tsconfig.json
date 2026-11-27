@@ -1,0 +1,13 @@
+{
+  // Fixture tsconfig with baseUrl and path aliases
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"],
+      "@shared": ["src/shared/index.ts"],
+      "@shared/*": ["src/shared/*"],
+    },
+  },
+}

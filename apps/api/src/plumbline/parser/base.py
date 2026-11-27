@@ -74,6 +74,19 @@ class ParsedSymbol:
 
 
 @dataclass(frozen=True, slots=True)
+class ParsedExport:
+    """A single export declaration or re-export extracted from a JS/TS module."""
+
+    name: str
+    local_name: str | None = None
+    source: str | None = None
+    is_default: bool = False
+    is_wildcard: bool = False
+    start_line: int = 1
+    end_line: int = 1
+
+
+@dataclass(frozen=True, slots=True)
 class ParseResult:
     """Structured output of parsing a single file as pure data."""
 
@@ -82,6 +95,7 @@ class ParseResult:
     module_name: str
     symbols: tuple[ParsedSymbol, ...]
     imports: tuple[ParsedImport, ...] = ()
+    exports: tuple[ParsedExport, ...] = ()
     calls: tuple[ParsedCall, ...] = ()
     routes: tuple[ParsedRoute, ...] = ()
     unsupported_frameworks: tuple[str, ...] = ()

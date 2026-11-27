@@ -42,7 +42,14 @@ from plumbline.ingest.persist import (
     persist_parsed_revision,
 )
 from plumbline.ingest.scanner import ScanLimits, ScanReport, scan_snapshot
-from plumbline.parser import ParseResult, ParserRegistry, PythonTreeSitterParser, parse_snapshot
+from plumbline.parser import (
+    JavaScriptTreeSitterParser,
+    ParseResult,
+    ParserRegistry,
+    PythonTreeSitterParser,
+    TypeScriptTreeSitterParser,
+    parse_snapshot,
+)
 from plumbline.resolver import ResolvedEdge
 from plumbline.security.secrets import redact
 from plumbline.security.url_validator import (
@@ -151,7 +158,13 @@ class IndexingService:
         self.config = config or IndexConfig()
         self._resolve_ref = resolve_ref or _default_ref_resolver
         self._fetch_repo = fetch_repo or _default_snapshot_fetcher
-        self._parser_registry = parser_registry or ParserRegistry([PythonTreeSitterParser()])
+        self._parser_registry = parser_registry or ParserRegistry(
+            [
+                PythonTreeSitterParser(),
+                TypeScriptTreeSitterParser(),
+                JavaScriptTreeSitterParser(),
+            ]
+        )
         self._transform_parsed = transform_parsed
         # Single worker enforces SQLite's single-writer rule and bounds concurrent clones.
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="plumbline-index")
@@ -236,7 +249,7 @@ class IndexingService:
     ) -> None:
         self.store.update_job(job_id, stage="parse", progress=0.85)
         results, coverage = parse_snapshot(snapshot_root, report.allowed, self._parser_registry)
-        edges = collect_revision_edges(results)
+        edges = collect_revision_edges(results, snapshot_root=snapshot_root)
         if self._transform_parsed is not None:
             results, edges = self._transform_parsed(results, edges)
         statuses = {res.path: res.parse_status for res in results}
