@@ -1,0 +1,47 @@
+{
+  "demo_label": "measured",
+  "data": {
+    "revision_id": 1,
+    "commit_sha": "1111111111111111111111111111111111111111",
+    "module_count": 3,
+    "cycle_count": 0,
+    "cycles": [],
+    "modules": [
+      {
+        "module_name": "pkg",
+        "path": "pkg/__init__.py",
+        "package": "pkg",
+        "fan_in": 0,
+        "fan_out": 0,
+        "instability": 0.0
+      },
+      {
+        "module_name": "pkg.service",
+        "path": "pkg/service.py",
+        "package": "pkg",
+        "fan_in": 0,
+        "fan_out": 0,
+        "instability": 0.0
+      },
+      {
+        "module_name": "pkg.utils",
+        "path": "pkg/utils.py",
+        "package": "pkg",
+        "fan_in": 0,
+        "fan_out": 0,
+        "instability": 0.0
+      }
+    ],
+    "packages": [
+      {
+        "package": "pkg",
+        "module_count": 3,
+        "fan_in": 0,
+        "fan_out": 0,
+        "instability": 0.0
+      }
+    ],
+    "stability_violations": [],
+    "entry_points": []
+  }
+}

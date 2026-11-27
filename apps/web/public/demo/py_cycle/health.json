@@ -1,0 +1,152 @@
+{
+  "demo_label": "measured",
+  "data": {
+    "revision_id": 2,
+    "commit_sha": "2222222222222222222222222222222222222222",
+    "module_count": 7,
+    "cycle_count": 1,
+    "cycles": [
+      {
+        "members": [
+          "pkg.alpha",
+          "pkg.beta"
+        ],
+        "shortest_cycle": [
+          "pkg.alpha",
+          "pkg.beta",
+          "pkg.alpha"
+        ]
+      }
+    ],
+    "modules": [
+      {
+        "module_name": "pkg",
+        "path": "pkg/__init__.py",
+        "package": "pkg",
+        "fan_in": 0,
+        "fan_out": 0,
+        "instability": 0.0
+      },
+      {
+        "module_name": "pkg.__main__",
+        "path": "pkg/__main__.py",
+        "package": "pkg",
+        "fan_in": 0,
+        "fan_out": 1,
+        "instability": 1.0
+      },
+      {
+        "module_name": "pkg.alpha",
+        "path": "pkg/alpha.py",
+        "package": "pkg",
+        "fan_in": 2,
+        "fan_out": 2,
+        "instability": 0.5
+      },
+      {
+        "module_name": "pkg.beta",
+        "path": "pkg/beta.py",
+        "package": "pkg",
+        "fan_in": 1,
+        "fan_out": 1,
+        "instability": 0.5
+      },
+      {
+        "module_name": "pkg.cli",
+        "path": "pkg/cli.py",
+        "package": "pkg",
+        "fan_in": 1,
+        "fan_out": 1,
+        "instability": 0.5
+      },
+      {
+        "module_name": "pkg.core",
+        "path": "pkg/core.py",
+        "package": "pkg",
+        "fan_in": 2,
+        "fan_out": 0,
+        "instability": 0.0
+      },
+      {
+        "module_name": "pkg.server",
+        "path": "pkg/server.py",
+        "package": "pkg",
+        "fan_in": 0,
+        "fan_out": 1,
+        "instability": 1.0
+      }
+    ],
+    "packages": [
+      {
+        "package": "pkg",
+        "module_count": 7,
+        "fan_in": 0,
+        "fan_out": 0,
+        "instability": 0.0
+      }
+    ],
+    "stability_violations": [],
+    "entry_points": [
+      {
+        "kind": "main",
+        "module_name": "pkg.__main__",
+        "path": "pkg/__main__.py",
+        "symbol_id": 19,
+        "qualified_name": "pkg.__main__",
+        "start_line": 1,
+        "end_line": 11,
+        "reason": "__main__.py package entry module"
+      },
+      {
+        "kind": "cli",
+        "module_name": "pkg.cli",
+        "path": "pkg/cli.py",
+        "symbol_id": 25,
+        "qualified_name": "pkg.cli",
+        "start_line": 1,
+        "end_line": 11,
+        "reason": "CLI parser/application definition (argparse/click/typer)"
+      },
+      {
+        "kind": "framework_app",
+        "module_name": "pkg.server",
+        "path": "pkg/server.py",
+        "symbol_id": 29,
+        "qualified_name": "pkg.server",
+        "start_line": 1,
+        "end_line": 14,
+        "reason": "Framework application instance (FastAPI/Flask/Starlette)"
+      },
+      {
+        "kind": "main",
+        "module_name": "pkg.__main__",
+        "path": "pkg/__main__.py",
+        "symbol_id": 20,
+        "qualified_name": "pkg.__main__.main",
+        "start_line": 6,
+        "end_line": 7,
+        "reason": "Top-level entry function main()"
+      },
+      {
+        "kind": "cli",
+        "module_name": "pkg.cli",
+        "path": "pkg/cli.py",
+        "symbol_id": 26,
+        "qualified_name": "pkg.cli.run_cli",
+        "start_line": 8,
+        "end_line": 11,
+        "reason": "Top-level entry function run_cli()"
+      },
+      {
+        "kind": "framework_app",
+        "module_name": "pkg.server",
+        "path": "pkg/server.py",
+        "symbol_id": 30,
+        "qualified_name": "pkg.server.create_app",
+        "start_line": 8,
+        "end_line": 10,
+        "reason": "Application factory function create_app()"
+      }
+    ]
+  }
+}

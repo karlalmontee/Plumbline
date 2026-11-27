@@ -6,6 +6,7 @@ import argparse
 from collections.abc import Sequence
 from pathlib import Path
 
+from plumbline.demo.export import export_demo_bundle
 from plumbline.eval.answers import (
     ProviderMode,
     format_answer_eval_markdown,
@@ -211,12 +212,31 @@ def _build_parser() -> argparse.ArgumentParser:
         default=root / "eval" / "results",
         help="Directory to write impact.json and impact.md.",
     )
+
+    demo_p = sub.add_parser(
+        "export-demo",
+        help="Pre-index demo repositories into static JSON for offline frontend demo mode.",
+    )
+    demo_p.add_argument(
+        "--output-dir",
+        type=Path,
+        default=root / "apps" / "web" / "public" / "demo",
+        help="Destination directory for static demo JSON files.",
+    )
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
+
+    if args.command == "export-demo":
+        summary = export_demo_bundle(_default_repo_root(), args.output_dir)
+        print(
+            f"Exported {summary.files_written} demo JSON files for "
+            f"{', '.join(summary.repo_ids)} into {summary.output_dir}"
+        )
+        return 0
 
     if args.command == "eval-impact":
         imp_report = validate_impact_against_history(

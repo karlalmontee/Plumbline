@@ -15,6 +15,8 @@ import {
   getVerificationBadgeMeta,
   partitionClaims,
 } from "@/lib/ask-helpers";
+import { DEMO_CHANGE_EVENT, isDemoModeEnabled } from "@/lib/demo-mode";
+import { buildFollowUpQuestionsFromAnswer } from "@/lib/impact-health-helpers";
 import { shortSha } from "@/lib/workspace-helpers";
 import { CodeViewer } from "./code-viewer";
 import { RetrievalDrawer } from "./retrieval-drawer";
@@ -136,8 +138,9 @@ export function AskWorkspace() {
   const client = useMemo(() => createApiClient(), []);
 
   const initialRev = searchParams.get("revision") ?? "1";
+  const initialQuestion = searchParams.get("q") ?? "";
   const [revisionInput, setRevisionInput] = useState(initialRev);
-  const [question, setQuestion] = useState("");
+  const [question, setQuestion] = useState(initialQuestion);
   const [overview, setOverview] = useState<RevisionOverviewResponse | null>(null);
 
   const [asking, setAsking] = useState(false);
@@ -153,6 +156,14 @@ export function AskWorkspace() {
   // Drawers
   const [traceOpen, setTraceOpen] = useState(false);
   const [retrievalOpen, setRetrievalOpen] = useState(false);
+  const [demoOn, setDemoOn] = useState(false);
+
+  useEffect(() => {
+    const sync = () => setDemoOn(isDemoModeEnabled());
+    sync();
+    window.addEventListener(DEMO_CHANGE_EVENT, sync);
+    return () => window.removeEventListener(DEMO_CHANGE_EVENT, sync);
+  }, []);
 
   // Sync revision metadata silently when revisionInput is a valid positive integer
   useEffect(() => {
@@ -233,6 +244,7 @@ export function AskWorkspace() {
   };
 
   const partitioned = answer ? partitionClaims(answer.claims) : null;
+  const followUps = answer ? buildFollowUpQuestionsFromAnswer(answer) : [];
   const selectedKey = selectedCitation ? citationKey(selectedCitation) : null;
 
   return (
@@ -377,6 +389,16 @@ export function AskWorkspace() {
           <div className="space-y-5 lg:col-span-7">
             {/* Answer Summary Card */}
             <div className="rounded-lg border border-zinc-200 bg-white p-5">
+              {demoOn && (
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded border border-amber-200 bg-amber-50/70 px-3 py-2 text-[11px] text-amber-950">
+                  <span className="font-mono text-[10px] font-medium uppercase tracking-wider">
+                    Illustrative Answer · Measured Verifier
+                  </span>
+                  <span className="text-amber-900">
+                    Scripted walkthrough narrative; citations &amp; badges measured against pinned SHA.
+                  </span>
+                </div>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 pb-3">
                 <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-zinc-500">
                   <span>SHA {shortSha(answer.commit_sha)}</span>
@@ -491,6 +513,28 @@ export function AskWorkspace() {
                     ))}
                   </div>
                 )}
+              </div>
+            )}
+
+            {/* Suggested Follow-Up Questions from Retrieved Symbols */}
+            {followUps.length > 0 && (
+              <div className="rounded-lg border border-zinc-200 bg-white p-4">
+                <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-400">
+                  Suggested Follow-Up Questions (From Retrieved Symbols)
+                </p>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {followUps.map((fu) => (
+                    <button
+                      key={fu.question}
+                      type="button"
+                      onClick={() => setQuestion(fu.question)}
+                      className="rounded-md border border-zinc-200 bg-zinc-50/70 p-3 text-left transition-colors hover:border-zinc-950 hover:bg-white"
+                    >
+                      <p className="font-mono text-[11px] font-medium text-zinc-950">{fu.label}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-zinc-600">{fu.question}</p>
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </div>

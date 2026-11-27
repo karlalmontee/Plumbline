@@ -1,0 +1,539 @@
+{
+  "demo_label": "measured",
+  "note": "Measured offline evaluation artifacts copied from eval/results/. See individual entries for sample sizes and caveats.",
+  "retrieval_ablation": {
+    "demo_label": "measured",
+    "source": "eval/results/ablation_dev.json",
+    "data": {
+      "repo_name": "flask",
+      "canonical_url": "https://github.com/pallets/flask",
+      "commit_sha": "ab8149664182b662453a563161aa89013c806dc9",
+      "split": "dev",
+      "results": [
+        {
+          "config": "naive",
+          "repo_name": "flask",
+          "canonical_url": "https://github.com/pallets/flask",
+          "commit_sha": "ab8149664182b662453a563161aa89013c806dc9",
+          "split": "dev",
+          "embedder_model": "sentence-transformers/all-MiniLM-L6-v2",
+          "embedder_mode": "real",
+          "query_count": 8,
+          "unanswerable_count": 2,
+          "chunk_count": 990,
+          "index_time_ms": 795.06,
+          "p50_latency_ms": 9.75,
+          "p95_latency_ms": 14514.13,
+          "file_metrics": {
+            "recall_at_5": 0.875,
+            "recall_at_10": 0.875,
+            "mrr": 0.6146
+          },
+          "symbol_metrics": {
+            "recall_at_5": 0.0,
+            "recall_at_10": 0.0,
+            "mrr": 0.0
+          },
+          "per_query": [
+            {
+              "question_id": "flask-dev-01",
+              "file_recall_at_5": 0.0,
+              "file_recall_at_10": 0.0,
+              "file_rr": 0.0,
+              "first_relevant_rank": null
+            },
+            {
+              "question_id": "flask-dev-02",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 0.3333,
+              "first_relevant_rank": 3
+            },
+            {
+              "question_id": "flask-dev-03",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-04",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 0.25,
+              "first_relevant_rank": 4
+            },
+            {
+              "question_id": "flask-dev-05",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-06",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-07",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 0.3333,
+              "first_relevant_rank": 3
+            },
+            {
+              "question_id": "flask-dev-08",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            }
+          ]
+        },
+        {
+          "config": "lexical",
+          "repo_name": "flask",
+          "canonical_url": "https://github.com/pallets/flask",
+          "commit_sha": "ab8149664182b662453a563161aa89013c806dc9",
+          "split": "dev",
+          "embedder_model": null,
+          "embedder_mode": "none",
+          "query_count": 8,
+          "unanswerable_count": 2,
+          "chunk_count": 2136,
+          "index_time_ms": 1775.74,
+          "p50_latency_ms": 6.22,
+          "p95_latency_ms": 15.86,
+          "file_metrics": {
+            "recall_at_5": 0.875,
+            "recall_at_10": 1.0,
+            "mrr": 0.6823
+          },
+          "symbol_metrics": {
+            "recall_at_5": 0.0,
+            "recall_at_10": 0.0,
+            "mrr": 0.0
+          },
+          "per_query": [
+            {
+              "question_id": "flask-dev-01",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 0.3333,
+              "first_relevant_rank": 3
+            },
+            {
+              "question_id": "flask-dev-02",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-03",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 0.5,
+              "first_relevant_rank": 2
+            },
+            {
+              "question_id": "flask-dev-04",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 0.5,
+              "first_relevant_rank": 2
+            },
+            {
+              "question_id": "flask-dev-05",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-06",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-07",
+              "file_recall_at_5": 0.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 0.125,
+              "first_relevant_rank": 8
+            },
+            {
+              "question_id": "flask-dev-08",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            }
+          ]
+        },
+        {
+          "config": "vector",
+          "repo_name": "flask",
+          "canonical_url": "https://github.com/pallets/flask",
+          "commit_sha": "ab8149664182b662453a563161aa89013c806dc9",
+          "split": "dev",
+          "embedder_model": "BAAI/bge-small-en-v1.5",
+          "embedder_mode": "real",
+          "query_count": 8,
+          "unanswerable_count": 2,
+          "chunk_count": 2136,
+          "index_time_ms": 1131.89,
+          "p50_latency_ms": 22.47,
+          "p95_latency_ms": 1655.45,
+          "file_metrics": {
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "mrr": 0.775
+          },
+          "symbol_metrics": {
+            "recall_at_5": 0.0,
+            "recall_at_10": 0.0,
+            "mrr": 0.0
+          },
+          "per_query": [
+            {
+              "question_id": "flask-dev-01",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 0.2,
+              "first_relevant_rank": 5
+            },
+            {
+              "question_id": "flask-dev-02",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-03",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-04",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 0.5,
+              "first_relevant_rank": 2
+            },
+            {
+              "question_id": "flask-dev-05",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-06",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-07",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 0.5,
+              "first_relevant_rank": 2
+            },
+            {
+              "question_id": "flask-dev-08",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            }
+          ]
+        },
+        {
+          "config": "hybrid",
+          "repo_name": "flask",
+          "canonical_url": "https://github.com/pallets/flask",
+          "commit_sha": "ab8149664182b662453a563161aa89013c806dc9",
+          "split": "dev",
+          "embedder_model": "BAAI/bge-small-en-v1.5",
+          "embedder_mode": "real",
+          "query_count": 8,
+          "unanswerable_count": 2,
+          "chunk_count": 2136,
+          "index_time_ms": 1808.98,
+          "p50_latency_ms": 41.82,
+          "p95_latency_ms": 1714.42,
+          "file_metrics": {
+            "recall_at_5": 0.875,
+            "recall_at_10": 0.875,
+            "mrr": 0.875
+          },
+          "symbol_metrics": {
+            "recall_at_5": 0.0,
+            "recall_at_10": 0.0,
+            "mrr": 0.0
+          },
+          "per_query": [
+            {
+              "question_id": "flask-dev-01",
+              "file_recall_at_5": 0.0,
+              "file_recall_at_10": 0.0,
+              "file_rr": 0.0,
+              "first_relevant_rank": null
+            },
+            {
+              "question_id": "flask-dev-02",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-03",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-04",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-05",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-06",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-07",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-08",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            }
+          ]
+        },
+        {
+          "config": "hybrid_graph",
+          "repo_name": "flask",
+          "canonical_url": "https://github.com/pallets/flask",
+          "commit_sha": "ab8149664182b662453a563161aa89013c806dc9",
+          "split": "dev",
+          "embedder_model": "BAAI/bge-small-en-v1.5",
+          "embedder_mode": "real",
+          "query_count": 8,
+          "unanswerable_count": 2,
+          "chunk_count": 2136,
+          "index_time_ms": 2957.04,
+          "p50_latency_ms": 47.62,
+          "p95_latency_ms": 1749.17,
+          "file_metrics": {
+            "recall_at_5": 0.875,
+            "recall_at_10": 0.875,
+            "mrr": 0.875
+          },
+          "symbol_metrics": {
+            "recall_at_5": 0.0,
+            "recall_at_10": 0.0,
+            "mrr": 0.0
+          },
+          "per_query": [
+            {
+              "question_id": "flask-dev-01",
+              "file_recall_at_5": 0.0,
+              "file_recall_at_10": 0.0,
+              "file_rr": 0.0,
+              "first_relevant_rank": null
+            },
+            {
+              "question_id": "flask-dev-02",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-03",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-04",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-05",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-06",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-07",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-08",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            }
+          ]
+        },
+        {
+          "config": "hybrid_graph_code",
+          "repo_name": "flask",
+          "canonical_url": "https://github.com/pallets/flask",
+          "commit_sha": "ab8149664182b662453a563161aa89013c806dc9",
+          "split": "dev",
+          "embedder_model": "microsoft/unixcoder-base",
+          "embedder_mode": "real",
+          "query_count": 8,
+          "unanswerable_count": 2,
+          "chunk_count": 2136,
+          "index_time_ms": 357657.33,
+          "p50_latency_ms": 57.29,
+          "p95_latency_ms": 65.51,
+          "file_metrics": {
+            "recall_at_5": 0.875,
+            "recall_at_10": 0.875,
+            "mrr": 0.8125
+          },
+          "symbol_metrics": {
+            "recall_at_5": 0.0,
+            "recall_at_10": 0.0,
+            "mrr": 0.0
+          },
+          "per_query": [
+            {
+              "question_id": "flask-dev-01",
+              "file_recall_at_5": 0.0,
+              "file_recall_at_10": 0.0,
+              "file_rr": 0.0,
+              "first_relevant_rank": null
+            },
+            {
+              "question_id": "flask-dev-02",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 0.5,
+              "first_relevant_rank": 2
+            },
+            {
+              "question_id": "flask-dev-03",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-04",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-05",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-06",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-07",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            },
+            {
+              "question_id": "flask-dev-08",
+              "file_recall_at_5": 1.0,
+              "file_recall_at_10": 1.0,
+              "file_rr": 1.0,
+              "first_relevant_rank": 1
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "answer_eval": {
+    "demo_label": "measured",
+    "source": "eval/results/answers.json",
+    "is_mock_baseline": true,
+    "provider": null,
+    "question_count": null,
+    "metrics": {
+      "citation_precision": 1.0,
+      "verified_claim_rate": 1.0,
+      "unsupported_claim_rate": 0.0,
+      "unverified_claim_rate": 0.0,
+      "abstention_accuracy": 0.0,
+      "false_abstention_rate": 0.0
+    },
+    "human_review_status": "not_reviewed"
+  },
+  "impact_validation": {
+    "demo_label": "measured",
+    "source": "eval/results/impact.json",
+    "repo": null,
+    "commit_sha": "ab8149664182b662453a563161aa89013c806dc9",
+    "evaluated_commits": null,
+    "caveat": "Commits in git history frequently include unrelated edits (tests, documentation, changelog entries, or bundled refactors). Precision and recall against commit co-changes are therefore a noisy, approximate proxy rather than hand-labelled ground truth.",
+    "tiers": null
+  }
+}

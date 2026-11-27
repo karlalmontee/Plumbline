@@ -1,0 +1,1133 @@
+{
+  "demo_label": "measured",
+  "items": [
+    {
+      "demo_label": "measured",
+      "data": {
+        "revision_id": 2,
+        "commit_sha": "2222222222222222222222222222222222222222",
+        "target_type": "file",
+        "target": "pkg/__init__.py",
+        "target_symbol_ids": [
+          18
+        ],
+        "target_paths": [
+          "pkg/__init__.py"
+        ],
+        "max_depth": 2,
+        "cycles_encountered": false,
+        "tier_counts": {
+          "direct_reference": 0,
+          "import_dependency": 0,
+          "type_relation": 0,
+          "heuristic_reference": 0,
+          "historical_co_change": 0
+        },
+        "direct_reference": {
+          "tier": "direct_reference",
+          "label": "Direct reference",
+          "description": "CALLS / ROUTES_TO edges resolved by the parser or resolver.",
+          "items": []
+        },
+        "import_dependency": {
+          "tier": "import_dependency",
+          "label": "Import dependency",
+          "description": "IMPORTS edges targeting the symbol or its containing module.",
+          "items": []
+        },
+        "type_relation": {
+          "tier": "type_relation",
+          "label": "Type relation",
+          "description": "EXTENDS inheritance / type hierarchy edges.",
+          "items": []
+        },
+        "heuristic_reference": {
+          "tier": "heuristic_reference",
+          "label": "Heuristic reference",
+          "description": "Textual REFERENCES or heuristic edges (low confidence; verify manually).",
+          "items": []
+        },
+        "historical_co_change": {
+          "tier": "historical_co_change",
+          "label": "Historical co-change",
+          "description": "CO_CHANGES_WITH git-history correlation only (not a structural dependency).",
+          "items": []
+        }
+      }
+    },
+    {
+      "demo_label": "measured",
+      "data": {
+        "revision_id": 2,
+        "commit_sha": "2222222222222222222222222222222222222222",
+        "target_type": "file",
+        "target": "pkg/__main__.py",
+        "target_symbol_ids": [
+          19,
+          20
+        ],
+        "target_paths": [
+          "pkg/__main__.py"
+        ],
+        "max_depth": 2,
+        "cycles_encountered": true,
+        "tier_counts": {
+          "direct_reference": 0,
+          "import_dependency": 0,
+          "type_relation": 0,
+          "heuristic_reference": 0,
+          "historical_co_change": 0
+        },
+        "direct_reference": {
+          "tier": "direct_reference",
+          "label": "Direct reference",
+          "description": "CALLS / ROUTES_TO edges resolved by the parser or resolver.",
+          "items": []
+        },
+        "import_dependency": {
+          "tier": "import_dependency",
+          "label": "Import dependency",
+          "description": "IMPORTS edges targeting the symbol or its containing module.",
+          "items": []
+        },
+        "type_relation": {
+          "tier": "type_relation",
+          "label": "Type relation",
+          "description": "EXTENDS inheritance / type hierarchy edges.",
+          "items": []
+        },
+        "heuristic_reference": {
+          "tier": "heuristic_reference",
+          "label": "Heuristic reference",
+          "description": "Textual REFERENCES or heuristic edges (low confidence; verify manually).",
+          "items": []
+        },
+        "historical_co_change": {
+          "tier": "historical_co_change",
+          "label": "Historical co-change",
+          "description": "CO_CHANGES_WITH git-history correlation only (not a structural dependency).",
+          "items": []
+        }
+      }
+    },
+    {
+      "demo_label": "measured",
+      "data": {
+        "revision_id": 2,
+        "commit_sha": "2222222222222222222222222222222222222222",
+        "target_type": "file",
+        "target": "pkg/alpha.py",
+        "target_symbol_ids": [
+          21,
+          22
+        ],
+        "target_paths": [
+          "pkg/alpha.py"
+        ],
+        "max_depth": 2,
+        "cycles_encountered": true,
+        "tier_counts": {
+          "direct_reference": 3,
+          "import_dependency": 3,
+          "type_relation": 0,
+          "heuristic_reference": 0,
+          "historical_co_change": 0
+        },
+        "direct_reference": {
+          "tier": "direct_reference",
+          "label": "Direct reference",
+          "description": "CALLS / ROUTES_TO edges resolved by the parser or resolver.",
+          "items": [
+            {
+              "tier": "direct_reference",
+              "depth": 1,
+              "path": "pkg/beta.py",
+              "symbol": "pkg.beta.beta_step",
+              "symbol_id": 24,
+              "edge_type": "CALLS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.alpha.alpha_step",
+              "evidence_path": "pkg/beta.py",
+              "evidence_start": 7,
+              "evidence_end": 7,
+              "note": null
+            },
+            {
+              "tier": "direct_reference",
+              "depth": 1,
+              "path": "pkg/cli.py",
+              "symbol": "pkg.cli.run_cli",
+              "symbol_id": 26,
+              "edge_type": "CALLS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.alpha.alpha_step",
+              "evidence_path": "pkg/cli.py",
+              "evidence_start": 11,
+              "evidence_end": 11,
+              "note": null
+            },
+            {
+              "tier": "direct_reference",
+              "depth": 2,
+              "path": "pkg/__main__.py",
+              "symbol": "pkg.__main__.main",
+              "symbol_id": 20,
+              "edge_type": "CALLS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.cli.run_cli",
+              "evidence_path": "pkg/__main__.py",
+              "evidence_start": 7,
+              "evidence_end": 7,
+              "note": null
+            }
+          ]
+        },
+        "import_dependency": {
+          "tier": "import_dependency",
+          "label": "Import dependency",
+          "description": "IMPORTS edges targeting the symbol or its containing module.",
+          "items": [
+            {
+              "tier": "import_dependency",
+              "depth": 1,
+              "path": "pkg/beta.py",
+              "symbol": "pkg.beta",
+              "symbol_id": 23,
+              "edge_type": "IMPORTS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.alpha.alpha_step",
+              "evidence_path": "pkg/beta.py",
+              "evidence_start": 3,
+              "evidence_end": 3,
+              "note": null
+            },
+            {
+              "tier": "import_dependency",
+              "depth": 1,
+              "path": "pkg/cli.py",
+              "symbol": "pkg.cli",
+              "symbol_id": 25,
+              "edge_type": "IMPORTS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.alpha.alpha_step",
+              "evidence_path": "pkg/cli.py",
+              "evidence_start": 5,
+              "evidence_end": 5,
+              "note": null
+            },
+            {
+              "tier": "import_dependency",
+              "depth": 2,
+              "path": "pkg/__main__.py",
+              "symbol": "pkg.__main__",
+              "symbol_id": 19,
+              "edge_type": "IMPORTS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.cli.run_cli",
+              "evidence_path": "pkg/__main__.py",
+              "evidence_start": 3,
+              "evidence_end": 3,
+              "note": null
+            }
+          ]
+        },
+        "type_relation": {
+          "tier": "type_relation",
+          "label": "Type relation",
+          "description": "EXTENDS inheritance / type hierarchy edges.",
+          "items": []
+        },
+        "heuristic_reference": {
+          "tier": "heuristic_reference",
+          "label": "Heuristic reference",
+          "description": "Textual REFERENCES or heuristic edges (low confidence; verify manually).",
+          "items": []
+        },
+        "historical_co_change": {
+          "tier": "historical_co_change",
+          "label": "Historical co-change",
+          "description": "CO_CHANGES_WITH git-history correlation only (not a structural dependency).",
+          "items": []
+        }
+      }
+    },
+    {
+      "demo_label": "measured",
+      "data": {
+        "revision_id": 2,
+        "commit_sha": "2222222222222222222222222222222222222222",
+        "target_type": "file",
+        "target": "pkg/beta.py",
+        "target_symbol_ids": [
+          23,
+          24
+        ],
+        "target_paths": [
+          "pkg/beta.py"
+        ],
+        "max_depth": 2,
+        "cycles_encountered": true,
+        "tier_counts": {
+          "direct_reference": 2,
+          "import_dependency": 2,
+          "type_relation": 0,
+          "heuristic_reference": 0,
+          "historical_co_change": 0
+        },
+        "direct_reference": {
+          "tier": "direct_reference",
+          "label": "Direct reference",
+          "description": "CALLS / ROUTES_TO edges resolved by the parser or resolver.",
+          "items": [
+            {
+              "tier": "direct_reference",
+              "depth": 1,
+              "path": "pkg/alpha.py",
+              "symbol": "pkg.alpha.alpha_step",
+              "symbol_id": 22,
+              "edge_type": "CALLS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.beta.beta_step",
+              "evidence_path": "pkg/alpha.py",
+              "evidence_start": 10,
+              "evidence_end": 10,
+              "note": null
+            },
+            {
+              "tier": "direct_reference",
+              "depth": 2,
+              "path": "pkg/cli.py",
+              "symbol": "pkg.cli.run_cli",
+              "symbol_id": 26,
+              "edge_type": "CALLS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.alpha.alpha_step",
+              "evidence_path": "pkg/cli.py",
+              "evidence_start": 11,
+              "evidence_end": 11,
+              "note": null
+            }
+          ]
+        },
+        "import_dependency": {
+          "tier": "import_dependency",
+          "label": "Import dependency",
+          "description": "IMPORTS edges targeting the symbol or its containing module.",
+          "items": [
+            {
+              "tier": "import_dependency",
+              "depth": 1,
+              "path": "pkg/alpha.py",
+              "symbol": "pkg.alpha",
+              "symbol_id": 21,
+              "edge_type": "IMPORTS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.beta.beta_step",
+              "evidence_path": "pkg/alpha.py",
+              "evidence_start": 3,
+              "evidence_end": 3,
+              "note": null
+            },
+            {
+              "tier": "import_dependency",
+              "depth": 2,
+              "path": "pkg/cli.py",
+              "symbol": "pkg.cli",
+              "symbol_id": 25,
+              "edge_type": "IMPORTS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.alpha.alpha_step",
+              "evidence_path": "pkg/cli.py",
+              "evidence_start": 5,
+              "evidence_end": 5,
+              "note": null
+            }
+          ]
+        },
+        "type_relation": {
+          "tier": "type_relation",
+          "label": "Type relation",
+          "description": "EXTENDS inheritance / type hierarchy edges.",
+          "items": []
+        },
+        "heuristic_reference": {
+          "tier": "heuristic_reference",
+          "label": "Heuristic reference",
+          "description": "Textual REFERENCES or heuristic edges (low confidence; verify manually).",
+          "items": []
+        },
+        "historical_co_change": {
+          "tier": "historical_co_change",
+          "label": "Historical co-change",
+          "description": "CO_CHANGES_WITH git-history correlation only (not a structural dependency).",
+          "items": []
+        }
+      }
+    },
+    {
+      "demo_label": "measured",
+      "data": {
+        "revision_id": 2,
+        "commit_sha": "2222222222222222222222222222222222222222",
+        "target_type": "file",
+        "target": "pkg/cli.py",
+        "target_symbol_ids": [
+          25,
+          26
+        ],
+        "target_paths": [
+          "pkg/cli.py"
+        ],
+        "max_depth": 2,
+        "cycles_encountered": true,
+        "tier_counts": {
+          "direct_reference": 2,
+          "import_dependency": 1,
+          "type_relation": 0,
+          "heuristic_reference": 0,
+          "historical_co_change": 0
+        },
+        "direct_reference": {
+          "tier": "direct_reference",
+          "label": "Direct reference",
+          "description": "CALLS / ROUTES_TO edges resolved by the parser or resolver.",
+          "items": [
+            {
+              "tier": "direct_reference",
+              "depth": 1,
+              "path": "pkg/__main__.py",
+              "symbol": "pkg.__main__.main",
+              "symbol_id": 20,
+              "edge_type": "CALLS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.cli.run_cli",
+              "evidence_path": "pkg/__main__.py",
+              "evidence_start": 7,
+              "evidence_end": 7,
+              "note": null
+            },
+            {
+              "tier": "direct_reference",
+              "depth": 2,
+              "path": "pkg/__main__.py",
+              "symbol": "pkg.__main__",
+              "symbol_id": 19,
+              "edge_type": "CALLS",
+              "origin": "resolver",
+              "resolution_method": "local_scope",
+              "confidence": 0.95,
+              "via_symbol": "pkg.__main__.main",
+              "evidence_path": "pkg/__main__.py",
+              "evidence_start": 11,
+              "evidence_end": 11,
+              "note": null
+            }
+          ]
+        },
+        "import_dependency": {
+          "tier": "import_dependency",
+          "label": "Import dependency",
+          "description": "IMPORTS edges targeting the symbol or its containing module.",
+          "items": [
+            {
+              "tier": "import_dependency",
+              "depth": 1,
+              "path": "pkg/__main__.py",
+              "symbol": "pkg.__main__",
+              "symbol_id": 19,
+              "edge_type": "IMPORTS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.cli.run_cli",
+              "evidence_path": "pkg/__main__.py",
+              "evidence_start": 3,
+              "evidence_end": 3,
+              "note": null
+            }
+          ]
+        },
+        "type_relation": {
+          "tier": "type_relation",
+          "label": "Type relation",
+          "description": "EXTENDS inheritance / type hierarchy edges.",
+          "items": []
+        },
+        "heuristic_reference": {
+          "tier": "heuristic_reference",
+          "label": "Heuristic reference",
+          "description": "Textual REFERENCES or heuristic edges (low confidence; verify manually).",
+          "items": []
+        },
+        "historical_co_change": {
+          "tier": "historical_co_change",
+          "label": "Historical co-change",
+          "description": "CO_CHANGES_WITH git-history correlation only (not a structural dependency).",
+          "items": []
+        }
+      }
+    },
+    {
+      "demo_label": "measured",
+      "data": {
+        "revision_id": 2,
+        "commit_sha": "2222222222222222222222222222222222222222",
+        "target_type": "file",
+        "target": "pkg/core.py",
+        "target_symbol_ids": [
+          27,
+          28
+        ],
+        "target_paths": [
+          "pkg/core.py"
+        ],
+        "max_depth": 2,
+        "cycles_encountered": false,
+        "tier_counts": {
+          "direct_reference": 4,
+          "import_dependency": 4,
+          "type_relation": 0,
+          "heuristic_reference": 0,
+          "historical_co_change": 0
+        },
+        "direct_reference": {
+          "tier": "direct_reference",
+          "label": "Direct reference",
+          "description": "CALLS / ROUTES_TO edges resolved by the parser or resolver.",
+          "items": [
+            {
+              "tier": "direct_reference",
+              "depth": 1,
+              "path": "pkg/alpha.py",
+              "symbol": "pkg.alpha.alpha_step",
+              "symbol_id": 22,
+              "edge_type": "CALLS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.core.base_token",
+              "evidence_path": "pkg/alpha.py",
+              "evidence_start": 9,
+              "evidence_end": 9,
+              "note": null
+            },
+            {
+              "tier": "direct_reference",
+              "depth": 1,
+              "path": "pkg/server.py",
+              "symbol": "pkg.server.status_token",
+              "symbol_id": 31,
+              "edge_type": "CALLS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.core.base_token",
+              "evidence_path": "pkg/server.py",
+              "evidence_start": 14,
+              "evidence_end": 14,
+              "note": null
+            },
+            {
+              "tier": "direct_reference",
+              "depth": 2,
+              "path": "pkg/beta.py",
+              "symbol": "pkg.beta.beta_step",
+              "symbol_id": 24,
+              "edge_type": "CALLS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.alpha.alpha_step",
+              "evidence_path": "pkg/beta.py",
+              "evidence_start": 7,
+              "evidence_end": 7,
+              "note": null
+            },
+            {
+              "tier": "direct_reference",
+              "depth": 2,
+              "path": "pkg/cli.py",
+              "symbol": "pkg.cli.run_cli",
+              "symbol_id": 26,
+              "edge_type": "CALLS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.alpha.alpha_step",
+              "evidence_path": "pkg/cli.py",
+              "evidence_start": 11,
+              "evidence_end": 11,
+              "note": null
+            }
+          ]
+        },
+        "import_dependency": {
+          "tier": "import_dependency",
+          "label": "Import dependency",
+          "description": "IMPORTS edges targeting the symbol or its containing module.",
+          "items": [
+            {
+              "tier": "import_dependency",
+              "depth": 1,
+              "path": "pkg/alpha.py",
+              "symbol": "pkg.alpha",
+              "symbol_id": 21,
+              "edge_type": "IMPORTS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.core.base_token",
+              "evidence_path": "pkg/alpha.py",
+              "evidence_start": 4,
+              "evidence_end": 4,
+              "note": null
+            },
+            {
+              "tier": "import_dependency",
+              "depth": 1,
+              "path": "pkg/server.py",
+              "symbol": "pkg.server",
+              "symbol_id": 29,
+              "edge_type": "IMPORTS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.core.base_token",
+              "evidence_path": "pkg/server.py",
+              "evidence_start": 5,
+              "evidence_end": 5,
+              "note": null
+            },
+            {
+              "tier": "import_dependency",
+              "depth": 2,
+              "path": "pkg/beta.py",
+              "symbol": "pkg.beta",
+              "symbol_id": 23,
+              "edge_type": "IMPORTS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.alpha.alpha_step",
+              "evidence_path": "pkg/beta.py",
+              "evidence_start": 3,
+              "evidence_end": 3,
+              "note": null
+            },
+            {
+              "tier": "import_dependency",
+              "depth": 2,
+              "path": "pkg/cli.py",
+              "symbol": "pkg.cli",
+              "symbol_id": 25,
+              "edge_type": "IMPORTS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.alpha.alpha_step",
+              "evidence_path": "pkg/cli.py",
+              "evidence_start": 5,
+              "evidence_end": 5,
+              "note": null
+            }
+          ]
+        },
+        "type_relation": {
+          "tier": "type_relation",
+          "label": "Type relation",
+          "description": "EXTENDS inheritance / type hierarchy edges.",
+          "items": []
+        },
+        "heuristic_reference": {
+          "tier": "heuristic_reference",
+          "label": "Heuristic reference",
+          "description": "Textual REFERENCES or heuristic edges (low confidence; verify manually).",
+          "items": []
+        },
+        "historical_co_change": {
+          "tier": "historical_co_change",
+          "label": "Historical co-change",
+          "description": "CO_CHANGES_WITH git-history correlation only (not a structural dependency).",
+          "items": []
+        }
+      }
+    },
+    {
+      "demo_label": "measured",
+      "data": {
+        "revision_id": 2,
+        "commit_sha": "2222222222222222222222222222222222222222",
+        "target_type": "symbol",
+        "target": "pkg",
+        "target_symbol_ids": [
+          18
+        ],
+        "target_paths": [
+          "pkg/__init__.py"
+        ],
+        "max_depth": 2,
+        "cycles_encountered": false,
+        "tier_counts": {
+          "direct_reference": 0,
+          "import_dependency": 0,
+          "type_relation": 0,
+          "heuristic_reference": 0,
+          "historical_co_change": 0
+        },
+        "direct_reference": {
+          "tier": "direct_reference",
+          "label": "Direct reference",
+          "description": "CALLS / ROUTES_TO edges resolved by the parser or resolver.",
+          "items": []
+        },
+        "import_dependency": {
+          "tier": "import_dependency",
+          "label": "Import dependency",
+          "description": "IMPORTS edges targeting the symbol or its containing module.",
+          "items": []
+        },
+        "type_relation": {
+          "tier": "type_relation",
+          "label": "Type relation",
+          "description": "EXTENDS inheritance / type hierarchy edges.",
+          "items": []
+        },
+        "heuristic_reference": {
+          "tier": "heuristic_reference",
+          "label": "Heuristic reference",
+          "description": "Textual REFERENCES or heuristic edges (low confidence; verify manually).",
+          "items": []
+        },
+        "historical_co_change": {
+          "tier": "historical_co_change",
+          "label": "Historical co-change",
+          "description": "CO_CHANGES_WITH git-history correlation only (not a structural dependency).",
+          "items": []
+        }
+      }
+    },
+    {
+      "demo_label": "measured",
+      "data": {
+        "revision_id": 2,
+        "commit_sha": "2222222222222222222222222222222222222222",
+        "target_type": "symbol",
+        "target": "pkg.__main__",
+        "target_symbol_ids": [
+          19
+        ],
+        "target_paths": [
+          "pkg/__main__.py"
+        ],
+        "max_depth": 2,
+        "cycles_encountered": false,
+        "tier_counts": {
+          "direct_reference": 0,
+          "import_dependency": 0,
+          "type_relation": 0,
+          "heuristic_reference": 0,
+          "historical_co_change": 0
+        },
+        "direct_reference": {
+          "tier": "direct_reference",
+          "label": "Direct reference",
+          "description": "CALLS / ROUTES_TO edges resolved by the parser or resolver.",
+          "items": []
+        },
+        "import_dependency": {
+          "tier": "import_dependency",
+          "label": "Import dependency",
+          "description": "IMPORTS edges targeting the symbol or its containing module.",
+          "items": []
+        },
+        "type_relation": {
+          "tier": "type_relation",
+          "label": "Type relation",
+          "description": "EXTENDS inheritance / type hierarchy edges.",
+          "items": []
+        },
+        "heuristic_reference": {
+          "tier": "heuristic_reference",
+          "label": "Heuristic reference",
+          "description": "Textual REFERENCES or heuristic edges (low confidence; verify manually).",
+          "items": []
+        },
+        "historical_co_change": {
+          "tier": "historical_co_change",
+          "label": "Historical co-change",
+          "description": "CO_CHANGES_WITH git-history correlation only (not a structural dependency).",
+          "items": []
+        }
+      }
+    },
+    {
+      "demo_label": "measured",
+      "data": {
+        "revision_id": 2,
+        "commit_sha": "2222222222222222222222222222222222222222",
+        "target_type": "symbol",
+        "target": "pkg.__main__.main",
+        "target_symbol_ids": [
+          20
+        ],
+        "target_paths": [
+          "pkg/__main__.py"
+        ],
+        "max_depth": 2,
+        "cycles_encountered": false,
+        "tier_counts": {
+          "direct_reference": 1,
+          "import_dependency": 0,
+          "type_relation": 0,
+          "heuristic_reference": 0,
+          "historical_co_change": 0
+        },
+        "direct_reference": {
+          "tier": "direct_reference",
+          "label": "Direct reference",
+          "description": "CALLS / ROUTES_TO edges resolved by the parser or resolver.",
+          "items": [
+            {
+              "tier": "direct_reference",
+              "depth": 1,
+              "path": "pkg/__main__.py",
+              "symbol": "pkg.__main__",
+              "symbol_id": 19,
+              "edge_type": "CALLS",
+              "origin": "resolver",
+              "resolution_method": "local_scope",
+              "confidence": 0.95,
+              "via_symbol": "pkg.__main__.main",
+              "evidence_path": "pkg/__main__.py",
+              "evidence_start": 11,
+              "evidence_end": 11,
+              "note": null
+            }
+          ]
+        },
+        "import_dependency": {
+          "tier": "import_dependency",
+          "label": "Import dependency",
+          "description": "IMPORTS edges targeting the symbol or its containing module.",
+          "items": []
+        },
+        "type_relation": {
+          "tier": "type_relation",
+          "label": "Type relation",
+          "description": "EXTENDS inheritance / type hierarchy edges.",
+          "items": []
+        },
+        "heuristic_reference": {
+          "tier": "heuristic_reference",
+          "label": "Heuristic reference",
+          "description": "Textual REFERENCES or heuristic edges (low confidence; verify manually).",
+          "items": []
+        },
+        "historical_co_change": {
+          "tier": "historical_co_change",
+          "label": "Historical co-change",
+          "description": "CO_CHANGES_WITH git-history correlation only (not a structural dependency).",
+          "items": []
+        }
+      }
+    },
+    {
+      "demo_label": "measured",
+      "data": {
+        "revision_id": 2,
+        "commit_sha": "2222222222222222222222222222222222222222",
+        "target_type": "symbol",
+        "target": "pkg.alpha",
+        "target_symbol_ids": [
+          21
+        ],
+        "target_paths": [
+          "pkg/alpha.py"
+        ],
+        "max_depth": 2,
+        "cycles_encountered": false,
+        "tier_counts": {
+          "direct_reference": 0,
+          "import_dependency": 0,
+          "type_relation": 0,
+          "heuristic_reference": 0,
+          "historical_co_change": 0
+        },
+        "direct_reference": {
+          "tier": "direct_reference",
+          "label": "Direct reference",
+          "description": "CALLS / ROUTES_TO edges resolved by the parser or resolver.",
+          "items": []
+        },
+        "import_dependency": {
+          "tier": "import_dependency",
+          "label": "Import dependency",
+          "description": "IMPORTS edges targeting the symbol or its containing module.",
+          "items": []
+        },
+        "type_relation": {
+          "tier": "type_relation",
+          "label": "Type relation",
+          "description": "EXTENDS inheritance / type hierarchy edges.",
+          "items": []
+        },
+        "heuristic_reference": {
+          "tier": "heuristic_reference",
+          "label": "Heuristic reference",
+          "description": "Textual REFERENCES or heuristic edges (low confidence; verify manually).",
+          "items": []
+        },
+        "historical_co_change": {
+          "tier": "historical_co_change",
+          "label": "Historical co-change",
+          "description": "CO_CHANGES_WITH git-history correlation only (not a structural dependency).",
+          "items": []
+        }
+      }
+    },
+    {
+      "demo_label": "measured",
+      "data": {
+        "revision_id": 2,
+        "commit_sha": "2222222222222222222222222222222222222222",
+        "target_type": "symbol",
+        "target": "pkg.alpha.alpha_step",
+        "target_symbol_ids": [
+          22
+        ],
+        "target_paths": [
+          "pkg/alpha.py"
+        ],
+        "max_depth": 2,
+        "cycles_encountered": true,
+        "tier_counts": {
+          "direct_reference": 3,
+          "import_dependency": 4,
+          "type_relation": 0,
+          "heuristic_reference": 0,
+          "historical_co_change": 0
+        },
+        "direct_reference": {
+          "tier": "direct_reference",
+          "label": "Direct reference",
+          "description": "CALLS / ROUTES_TO edges resolved by the parser or resolver.",
+          "items": [
+            {
+              "tier": "direct_reference",
+              "depth": 1,
+              "path": "pkg/beta.py",
+              "symbol": "pkg.beta.beta_step",
+              "symbol_id": 24,
+              "edge_type": "CALLS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.alpha.alpha_step",
+              "evidence_path": "pkg/beta.py",
+              "evidence_start": 7,
+              "evidence_end": 7,
+              "note": null
+            },
+            {
+              "tier": "direct_reference",
+              "depth": 1,
+              "path": "pkg/cli.py",
+              "symbol": "pkg.cli.run_cli",
+              "symbol_id": 26,
+              "edge_type": "CALLS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.alpha.alpha_step",
+              "evidence_path": "pkg/cli.py",
+              "evidence_start": 11,
+              "evidence_end": 11,
+              "note": null
+            },
+            {
+              "tier": "direct_reference",
+              "depth": 2,
+              "path": "pkg/__main__.py",
+              "symbol": "pkg.__main__.main",
+              "symbol_id": 20,
+              "edge_type": "CALLS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.cli.run_cli",
+              "evidence_path": "pkg/__main__.py",
+              "evidence_start": 7,
+              "evidence_end": 7,
+              "note": null
+            }
+          ]
+        },
+        "import_dependency": {
+          "tier": "import_dependency",
+          "label": "Import dependency",
+          "description": "IMPORTS edges targeting the symbol or its containing module.",
+          "items": [
+            {
+              "tier": "import_dependency",
+              "depth": 1,
+              "path": "pkg/beta.py",
+              "symbol": "pkg.beta",
+              "symbol_id": 23,
+              "edge_type": "IMPORTS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.alpha.alpha_step",
+              "evidence_path": "pkg/beta.py",
+              "evidence_start": 3,
+              "evidence_end": 3,
+              "note": null
+            },
+            {
+              "tier": "import_dependency",
+              "depth": 1,
+              "path": "pkg/cli.py",
+              "symbol": "pkg.cli",
+              "symbol_id": 25,
+              "edge_type": "IMPORTS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.alpha.alpha_step",
+              "evidence_path": "pkg/cli.py",
+              "evidence_start": 5,
+              "evidence_end": 5,
+              "note": null
+            },
+            {
+              "tier": "import_dependency",
+              "depth": 2,
+              "path": "pkg/__main__.py",
+              "symbol": "pkg.__main__",
+              "symbol_id": 19,
+              "edge_type": "IMPORTS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.cli.run_cli",
+              "evidence_path": "pkg/__main__.py",
+              "evidence_start": 3,
+              "evidence_end": 3,
+              "note": null
+            },
+            {
+              "tier": "import_dependency",
+              "depth": 2,
+              "path": "pkg/alpha.py",
+              "symbol": "pkg.alpha",
+              "symbol_id": 21,
+              "edge_type": "IMPORTS",
+              "origin": "resolver",
+              "resolution_method": "import_map",
+              "confidence": 0.9,
+              "via_symbol": "pkg.beta.beta_step",
+              "evidence_path": "pkg/alpha.py",
+              "evidence_start": 3,
+              "evidence_end": 3,
+              "note": null
+            }
+          ]
+        },
+        "type_relation": {
+          "tier": "type_relation",
+          "label": "Type relation",
+          "description": "EXTENDS inheritance / type hierarchy edges.",
+          "items": []
+        },
+        "heuristic_reference": {
+          "tier": "heuristic_reference",
+          "label": "Heuristic reference",
+          "description": "Textual REFERENCES or heuristic edges (low confidence; verify manually).",
+          "items": []
+        },
+        "historical_co_change": {
+          "tier": "historical_co_change",
+          "label": "Historical co-change",
+          "description": "CO_CHANGES_WITH git-history correlation only (not a structural dependency).",
+          "items": []
+        }
+      }
+    },
+    {
+      "demo_label": "measured",
+      "data": {
+        "revision_id": 2,
+        "commit_sha": "2222222222222222222222222222222222222222",
+        "target_type": "symbol",
+        "target": "pkg.beta",
+        "target_symbol_ids": [
+          23
+        ],
+        "target_paths": [
+          "pkg/beta.py"
+        ],
+        "max_depth": 2,
+        "cycles_encountered": false,
+        "tier_counts": {
+          "direct_reference": 0,
+          "import_dependency": 0,
+          "type_relation": 0,
+          "heuristic_reference": 0,
+          "historical_co_change": 0
+        },
+        "direct_reference": {
+          "tier": "direct_reference",
+          "label": "Direct reference",
+          "description": "CALLS / ROUTES_TO edges resolved by the parser or resolver.",
+          "items": []
+        },
+        "import_dependency": {
+          "tier": "import_dependency",
+          "label": "Import dependency",
+          "description": "IMPORTS edges targeting the symbol or its containing module.",
+          "items": []
+        },
+        "type_relation": {
+          "tier": "type_relation",
+          "label": "Type relation",
+          "description": "EXTENDS inheritance / type hierarchy edges.",
+          "items": []
+        },
+        "heuristic_reference": {
+          "tier": "heuristic_reference",
+          "label": "Heuristic reference",
+          "description": "Textual REFERENCES or heuristic edges (low confidence; verify manually).",
+          "items": []
+        },
+        "historical_co_change": {
+          "tier": "historical_co_change",
+          "label": "Historical co-change",
+          "description": "CO_CHANGES_WITH git-history correlation only (not a structural dependency).",
+          "items": []
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "version": "1",
+  "generated_at": "2026-11-27T13:44:02.402213+00:00",
+  "labels": {
+    "measured": "Computed deterministically by Plumbline's parser, resolver, graph engine, impact analyzer, ClaimVerifier, or offline eval suite.",
+    "illustrative": "Pre-scripted example Q&A narrative for offline walkthroughs without a live LLM (still checked by the real ClaimVerifier)."
+  },
+  "repos": [
+    {
+      "id": "py_basic",
+      "revision_id": 1,
+      "display_name": "demo/py-basic",
+      "canonical_url": "https://github.com/plumbline-demo/py-basic",
+      "commit_sha": "1111111111111111111111111111111111111111",
+      "description": "Compact Python authentication service showcasing verified claims, collapsed unverified claims, call edges, and tiered impact.",
+      "demo_label": "measured",
+      "example_questions": [
+        "How does AuthService.login authenticate and normalize usernames?"
+      ],
+      "example_impact_targets": [
+        {
+          "target_type": "file",
+          "target": "pkg/__init__.py"
+        },
+        {
+          "target_type": "file",
+          "target": "pkg/service.py"
+        },
+        {
+          "target_type": "file",
+          "target": "pkg/utils.py"
+        },
+        {
+          "target_type": "symbol",
+          "target": "pkg"
+        }
+      ]
+    },
+    {
+      "id": "py_cycle",
+      "revision_id": 2,
+      "display_name": "demo/py-cycle",
+      "canonical_url": "https://github.com/plumbline-demo/py-cycle",
+      "commit_sha": "2222222222222222222222222222222222222222",
+      "description": "Python package with an intentional import cycle showcasing Architecture Health SCC detection and cycle-safe impact traversal.",
+      "demo_label": "measured",
+      "example_questions": [
+        "Which modules form an import cycle in this revision?"
+      ],
+      "example_impact_targets": [
+        {
+          "target_type": "file",
+          "target": "pkg/__init__.py"
+        },
+        {
+          "target_type": "file",
+          "target": "pkg/__main__.py"
+        },
+        {
+          "target_type": "file",
+          "target": "pkg/alpha.py"
+        },
+        {
+          "target_type": "file",
+          "target": "pkg/beta.py"
+        }
+      ]
+    }
+  ]
+}

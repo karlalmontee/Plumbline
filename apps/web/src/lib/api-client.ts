@@ -1,4 +1,15 @@
 import type { components, paths } from "./api-types";
+import {
+  getDemoRepoId,
+  isDemoModeEnabled,
+  matchDemoAnswer,
+  matchDemoImpact,
+  repoIdForRevision,
+  sliceDemoFileSpan,
+  type DemoAnswerItem,
+  type DemoFilesBundle,
+  type DemoImpactItem,
+} from "./demo-mode";
 
 export type ApiSchemas = components["schemas"];
 export type ApiPaths = paths;
@@ -15,6 +26,11 @@ export type RevisionGraphResponse = ApiSchemas["RevisionGraphResponse"];
 export type GraphNodeResponse = ApiSchemas["GraphNodeResponse"];
 export type GraphEdgeResponse = ApiSchemas["GraphEdgeResponse"];
 export type RevisionHealthResponse = ApiSchemas["RevisionHealthResponse"];
+export type ImportCycleResponse = ApiSchemas["ImportCycleResponse"];
+export type ModuleCouplingResponse = ApiSchemas["ModuleCouplingResponse"];
+export type PackageCouplingResponse = ApiSchemas["PackageCouplingResponse"];
+export type StabilityViolationResponse = ApiSchemas["StabilityViolationResponse"];
+export type EntryPointResponse = ApiSchemas["EntryPointResponse"];
 export type AskRequest = ApiSchemas["AskRequest"];
 export type AskResponse = ApiSchemas["AskResponse"];
 export type VerifiedClaimResponse = ApiSchemas["VerifiedClaimResponse"];
@@ -25,6 +41,8 @@ export type FileLineResponse = ApiSchemas["FileLineResponse"];
 export type FileSpanResponse = ApiSchemas["FileSpanResponse"];
 export type ImpactRequest = ApiSchemas["ImpactRequest"];
 export type ImpactResponse = ApiSchemas["ImpactResponse"];
+export type ImpactTierBucketResponse = ApiSchemas["ImpactTierBucketResponse"];
+export type ImpactItemResponse = ApiSchemas["ImpactItemResponse"];
 export type ErrorResponse = ApiSchemas["ErrorResponse"];
 
 export type GraphQueryParams =
@@ -58,6 +76,7 @@ export class PlumblineApiError extends Error {
 export interface ApiClientOptions {
   baseUrl?: string;
   fetchImpl?: typeof fetch;
+  demoMode?: boolean;
 }
 
 const DEFAULT_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
@@ -83,6 +102,25 @@ function buildQueryString(params?: Record<string, string | number | boolean | nu
 export function createApiClient(options: ApiClientOptions = {}) {
   const baseUrl = normalizeBaseUrl(options.baseUrl ?? DEFAULT_BASE_URL);
   const fetchFn = options.fetchImpl ?? fetch;
+
+  function shouldUseDemo(): boolean {
+    return options.demoMode ?? isDemoModeEnabled();
+  }
+
+  async function fetchDemoJson<T>(demoPath: string): Promise<T> {
+    const response = await fetchFn(demoPath, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+    });
+    if (!response.ok) {
+      throw new PlumblineApiError({
+        status: response.status,
+        code: "DEMO_BUNDLE_NOT_FOUND",
+        message: `Static demo artifact ${demoPath} could not be loaded (HTTP ${response.status}).`,
+      });
+    }
+    return (await response.json()) as T;
+  }
 
   async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const headers = new Headers(init.headers);
@@ -138,15 +176,29 @@ export function createApiClient(options: ApiClientOptions = {}) {
   return {
     baseUrl,
 
-    getHealth(): Promise<HealthResponse> {
+    async getHealth(): Promise<HealthResponse> {
+      if (shouldUseDemo()) {
+        return { status: "ok", version: "demo-static" };
+      }
       return request<HealthResponse>("/health", { method: "GET" });
     },
 
-    getReady(): Promise<ReadyResponse> {
+    async getReady(): Promise<ReadyResponse> {
+      if (shouldUseDemo()) {
+        return { status: "ready", checks: { demo_bundle: true } };
+      }
       return request<ReadyResponse>("/ready", { method: "GET" });
     },
 
     registerRepository(body: RegisterRepositoryRequest): Promise<RepositoryResponse> {
+      if (shouldUseDemo()) {
+        throw new PlumblineApiError({
+          status: 400,
+          code: "DEMO_MODE_READ_ONLY",
+          message:
+            "Live indexing is disabled in static Demo Mode. Exit Demo Mode to index a live GitHub URL.",
+        });
+      }
       return request<RepositoryResponse>("/api/repositories", {
         method: "POST",
         body: JSON.stringify(body),
@@ -166,16 +218,31 @@ export function createApiClient(options: ApiClientOptions = {}) {
       });
     },
 
-    getRevisionOverview(revisionId: number): Promise<RevisionOverviewResponse> {
+    async getRevisionOverview(revisionId: number): Promise<RevisionOverviewResponse> {
+      if (shouldUseDemo()) {
+        const repoId = repoIdForRevision(revisionId, getDemoRepoId());
+        const wrapped = await fetchDemoJson<{ data: RevisionOverviewResponse }>(
+          `/demo/${repoId}/overview.json`,
+        );
+        return wrapped.data;
+      }
       return request<RevisionOverviewResponse>(`/api/revisions/${revisionId}/overview`, {
         method: "GET",
       });
     },
 
-    getRevisionGraph(
+    async getRevisionGraph(
       revisionId: number,
       params?: GraphQueryParams,
     ): Promise<RevisionGraphResponse> {
+      if (shouldUseDemo()) {
+        const repoId = repoIdForRevision(revisionId, getDemoRepoId());
+        const level = params?.level ?? "module";
+        const wrapped = await fetchDemoJson<{ data: RevisionGraphResponse }>(
+          `/demo/${repoId}/graph-${level}.json`,
+        );
+        return wrapped.data;
+      }
       const qs = buildQueryString(
         params as Record<string, string | number | boolean | null | undefined> | undefined,
       );
@@ -184,23 +251,64 @@ export function createApiClient(options: ApiClientOptions = {}) {
       });
     },
 
-    getRevisionHealth(revisionId: number): Promise<RevisionHealthResponse> {
+    async getRevisionHealth(revisionId: number): Promise<RevisionHealthResponse> {
+      if (shouldUseDemo()) {
+        const repoId = repoIdForRevision(revisionId, getDemoRepoId());
+        const wrapped = await fetchDemoJson<{ data: RevisionHealthResponse }>(
+          `/demo/${repoId}/health.json`,
+        );
+        return wrapped.data;
+      }
       return request<RevisionHealthResponse>(`/api/revisions/${revisionId}/health`, {
         method: "GET",
       });
     },
 
-    askRevision(revisionId: number, body: AskRequest): Promise<AskResponse> {
+    async askRevision(revisionId: number, body: AskRequest): Promise<AskResponse> {
+      if (shouldUseDemo()) {
+        const repoId = repoIdForRevision(revisionId, getDemoRepoId());
+        const wrapped = await fetchDemoJson<{ items: DemoAnswerItem[] }>(
+          `/demo/${repoId}/answers.json`,
+        );
+        const matched = matchDemoAnswer(wrapped.items, body.question);
+        if (!matched) {
+          throw new PlumblineApiError({
+            status: 404,
+            code: "DEMO_ANSWER_NOT_FOUND",
+            message: "No pre-indexed demo answer found for this repository.",
+          });
+        }
+        return matched.response;
+      }
       return request<AskResponse>(`/api/revisions/${revisionId}/ask`, {
         method: "POST",
         body: JSON.stringify(body),
       });
     },
 
-    getFileSpan(
+    async getFileSpan(
       revisionId: number,
       params: FileSpanQueryParams,
     ): Promise<FileSpanResponse> {
+      if (shouldUseDemo()) {
+        const repoId = repoIdForRevision(revisionId, getDemoRepoId());
+        const bundle = await fetchDemoJson<DemoFilesBundle>(`/demo/${repoId}/files.json`);
+        const span = sliceDemoFileSpan(
+          bundle,
+          params.path,
+          params.start_line ?? 1,
+          params.end_line,
+          params.context_lines ?? 10,
+        );
+        if (!span) {
+          throw new PlumblineApiError({
+            status: 404,
+            code: "NOT_FOUND",
+            message: `Indexed file '${params.path}' not found in demo bundle.`,
+          });
+        }
+        return span;
+      }
       const qs = buildQueryString(
         params as Record<string, string | number | boolean | null | undefined>,
       );
@@ -209,7 +317,22 @@ export function createApiClient(options: ApiClientOptions = {}) {
       });
     },
 
-    analyzeImpact(revisionId: number, body: ImpactRequest): Promise<ImpactResponse> {
+    async analyzeImpact(revisionId: number, body: ImpactRequest): Promise<ImpactResponse> {
+      if (shouldUseDemo()) {
+        const repoId = repoIdForRevision(revisionId, getDemoRepoId());
+        const wrapped = await fetchDemoJson<{ items: DemoImpactItem[] }>(
+          `/demo/${repoId}/impacts.json`,
+        );
+        const matched = matchDemoImpact(wrapped.items, body);
+        if (!matched) {
+          throw new PlumblineApiError({
+            status: 404,
+            code: "DEMO_IMPACT_NOT_FOUND",
+            message: "No precomputed impact analysis found in demo bundle.",
+          });
+        }
+        return matched.data;
+      }
       return request<ImpactResponse>(`/api/revisions/${revisionId}/impact`, {
         method: "POST",
         body: JSON.stringify(body),

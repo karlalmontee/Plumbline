@@ -1,0 +1,100 @@
+{
+  "demo_label": "measured",
+  "data": {
+    "revision_id": 1,
+    "repository_id": 1,
+    "commit_sha": "1111111111111111111111111111111111111111",
+    "status": "ready",
+    "parser_coverage": {
+      "ok": {
+        "files": 3,
+        "lines": 67
+      },
+      "partial": {
+        "files": 0,
+        "lines": 0
+      },
+      "failed": {
+        "files": 0,
+        "lines": 0
+      },
+      "unsupported": {
+        "files": 1,
+        "lines": 5
+      },
+      "total_files": 4,
+      "total_lines": 72,
+      "by_language": {
+        "markdown": {
+          "ok": 0,
+          "partial": 0,
+          "failed": 0,
+          "unsupported": 1
+        },
+        "python": {
+          "ok": 3,
+          "partial": 0,
+          "failed": 0,
+          "unsupported": 0
+        }
+      },
+      "unsupported_frameworks": []
+    },
+    "file_count": 4,
+    "symbol_count": 17,
+    "edge_count": 16,
+    "languages": {
+      "markdown": 1,
+      "python": 3
+    },
+    "edge_counts_by_type": {
+      "CALLS": 2,
+      "DEFINES": 14
+    },
+    "modules": [
+      {
+        "module_name": "pkg",
+        "path": "pkg/__init__.py",
+        "package": "pkg",
+        "language": "python",
+        "parse_status": "ok",
+        "symbol_count": 1,
+        "class_count": 0,
+        "function_count": 1,
+        "method_count": 0,
+        "imports": [],
+        "imported_by": [],
+        "docstring": "Basic fixture package."
+      },
+      {
+        "module_name": "pkg.service",
+        "path": "pkg/service.py",
+        "package": "pkg",
+        "language": "python",
+        "parse_status": "ok",
+        "symbol_count": 6,
+        "class_count": 1,
+        "function_count": 1,
+        "method_count": 4,
+        "imports": [],
+        "imported_by": [],
+        "docstring": "Service classes with decorators, async methods and nested helpers."
+      },
+      {
+        "module_name": "pkg.utils",
+        "path": "pkg/utils.py",
+        "package": "pkg",
+        "language": "python",
+        "parse_status": "ok",
+        "symbol_count": 7,
+        "class_count": 2,
+        "function_count": 4,
+        "method_count": 1,
+        "imports": [],
+        "imported_by": [],
+        "docstring": "Standalone sync, async, decorated and nested functions."
+      }
+    ],
+    "entry_points": []
+  }
+}

@@ -1,12 +1,16 @@
-import { SectionShell } from "@/components/section-shell";
+import { Suspense } from "react";
+import { ImpactWorkspace } from "@/components/impact-workspace";
 
 export default function ImpactPage() {
   return (
-    <SectionShell
-      index="04 / Impact"
-      title="Tiered Impact Analysis"
-      description="Trace reverse dependencies across direct references, imports, type relations, heuristics, and separate historical co-changes."
-      statusNote="Connected to POST /api/revisions/{id}/impact via the typed API client. Interactive tiered view arrives in Step 41."
-    />
+    <Suspense
+      fallback={
+        <div className="rounded-lg border border-zinc-200 bg-white p-8 font-mono text-xs text-zinc-400">
+          Loading Impact Analysis...
+        </div>
+      }
+    >
+      <ImpactWorkspace />
+    </Suspense>
   );
 }

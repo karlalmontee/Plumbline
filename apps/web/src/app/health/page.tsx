@@ -1,12 +1,16 @@
-import { SectionShell } from "@/components/section-shell";
+import { Suspense } from "react";
+import { HealthDashboard } from "@/components/health-dashboard";
 
 export default function HealthPage() {
   return (
-    <SectionShell
-      index="05 / Health"
-      title="Architecture Health"
-      description="Review import cycles, fan-in and fan-out coupling, instability flags, churn hotspots, and aggregate ownership concentration."
-      statusNote="Connected to GET /api/revisions/{id}/overview via the typed API client. Full health dashboard arrives in Step 42."
-    />
+    <Suspense
+      fallback={
+        <div className="rounded-lg border border-zinc-200 bg-white p-8 font-mono text-xs text-zinc-400">
+          Loading Architecture Health...
+        </div>
+      }
+    >
+      <HealthDashboard />
+    </Suspense>
   );
 }

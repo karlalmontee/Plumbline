@@ -1,0 +1,522 @@
+{
+  "demo_label": "measured",
+  "items": [
+    {
+      "demo_label": "measured",
+      "data": {
+        "revision_id": 1,
+        "commit_sha": "1111111111111111111111111111111111111111",
+        "target_type": "file",
+        "target": "pkg/__init__.py",
+        "target_symbol_ids": [
+          1,
+          2
+        ],
+        "target_paths": [
+          "pkg/__init__.py"
+        ],
+        "max_depth": 2,
+        "cycles_encountered": false,
+        "tier_counts": {
+          "direct_reference": 0,
+          "import_dependency": 0,
+          "type_relation": 0,
+          "heuristic_reference": 0,
+          "historical_co_change": 0
+        },
+        "direct_reference": {
+          "tier": "direct_reference",
+          "label": "Direct reference",
+          "description": "CALLS / ROUTES_TO edges resolved by the parser or resolver.",
+          "items": []
+        },
+        "import_dependency": {
+          "tier": "import_dependency",
+          "label": "Import dependency",
+          "description": "IMPORTS edges targeting the symbol or its containing module.",
+          "items": []
+        },
+        "type_relation": {
+          "tier": "type_relation",
+          "label": "Type relation",
+          "description": "EXTENDS inheritance / type hierarchy edges.",
+          "items": []
+        },
+        "heuristic_reference": {
+          "tier": "heuristic_reference",
+          "label": "Heuristic reference",
+          "description": "Textual REFERENCES or heuristic edges (low confidence; verify manually).",
+          "items": []
+        },
+        "historical_co_change": {
+          "tier": "historical_co_change",
+          "label": "Historical co-change",
+          "description": "CO_CHANGES_WITH git-history correlation only (not a structural dependency).",
+          "items": []
+        }
+      }
+    },
+    {
+      "demo_label": "measured",
+      "data": {
+        "revision_id": 1,
+        "commit_sha": "1111111111111111111111111111111111111111",
+        "target_type": "file",
+        "target": "pkg/service.py",
+        "target_symbol_ids": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "target_paths": [
+          "pkg/service.py"
+        ],
+        "max_depth": 2,
+        "cycles_encountered": true,
+        "tier_counts": {
+          "direct_reference": 0,
+          "import_dependency": 0,
+          "type_relation": 0,
+          "heuristic_reference": 0,
+          "historical_co_change": 0
+        },
+        "direct_reference": {
+          "tier": "direct_reference",
+          "label": "Direct reference",
+          "description": "CALLS / ROUTES_TO edges resolved by the parser or resolver.",
+          "items": []
+        },
+        "import_dependency": {
+          "tier": "import_dependency",
+          "label": "Import dependency",
+          "description": "IMPORTS edges targeting the symbol or its containing module.",
+          "items": []
+        },
+        "type_relation": {
+          "tier": "type_relation",
+          "label": "Type relation",
+          "description": "EXTENDS inheritance / type hierarchy edges.",
+          "items": []
+        },
+        "heuristic_reference": {
+          "tier": "heuristic_reference",
+          "label": "Heuristic reference",
+          "description": "Textual REFERENCES or heuristic edges (low confidence; verify manually).",
+          "items": []
+        },
+        "historical_co_change": {
+          "tier": "historical_co_change",
+          "label": "Historical co-change",
+          "description": "CO_CHANGES_WITH git-history correlation only (not a structural dependency).",
+          "items": []
+        }
+      }
+    },
+    {
+      "demo_label": "measured",
+      "data": {
+        "revision_id": 1,
+        "commit_sha": "1111111111111111111111111111111111111111",
+        "target_type": "file",
+        "target": "pkg/utils.py",
+        "target_symbol_ids": [
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17
+        ],
+        "target_paths": [
+          "pkg/utils.py"
+        ],
+        "max_depth": 2,
+        "cycles_encountered": true,
+        "tier_counts": {
+          "direct_reference": 0,
+          "import_dependency": 0,
+          "type_relation": 0,
+          "heuristic_reference": 0,
+          "historical_co_change": 0
+        },
+        "direct_reference": {
+          "tier": "direct_reference",
+          "label": "Direct reference",
+          "description": "CALLS / ROUTES_TO edges resolved by the parser or resolver.",
+          "items": []
+        },
+        "import_dependency": {
+          "tier": "import_dependency",
+          "label": "Import dependency",
+          "description": "IMPORTS edges targeting the symbol or its containing module.",
+          "items": []
+        },
+        "type_relation": {
+          "tier": "type_relation",
+          "label": "Type relation",
+          "description": "EXTENDS inheritance / type hierarchy edges.",
+          "items": []
+        },
+        "heuristic_reference": {
+          "tier": "heuristic_reference",
+          "label": "Heuristic reference",
+          "description": "Textual REFERENCES or heuristic edges (low confidence; verify manually).",
+          "items": []
+        },
+        "historical_co_change": {
+          "tier": "historical_co_change",
+          "label": "Historical co-change",
+          "description": "CO_CHANGES_WITH git-history correlation only (not a structural dependency).",
+          "items": []
+        }
+      }
+    },
+    {
+      "demo_label": "measured",
+      "data": {
+        "revision_id": 1,
+        "commit_sha": "1111111111111111111111111111111111111111",
+        "target_type": "symbol",
+        "target": "pkg",
+        "target_symbol_ids": [
+          1
+        ],
+        "target_paths": [
+          "pkg/__init__.py"
+        ],
+        "max_depth": 2,
+        "cycles_encountered": false,
+        "tier_counts": {
+          "direct_reference": 0,
+          "import_dependency": 0,
+          "type_relation": 0,
+          "heuristic_reference": 0,
+          "historical_co_change": 0
+        },
+        "direct_reference": {
+          "tier": "direct_reference",
+          "label": "Direct reference",
+          "description": "CALLS / ROUTES_TO edges resolved by the parser or resolver.",
+          "items": []
+        },
+        "import_dependency": {
+          "tier": "import_dependency",
+          "label": "Import dependency",
+          "description": "IMPORTS edges targeting the symbol or its containing module.",
+          "items": []
+        },
+        "type_relation": {
+          "tier": "type_relation",
+          "label": "Type relation",
+          "description": "EXTENDS inheritance / type hierarchy edges.",
+          "items": []
+        },
+        "heuristic_reference": {
+          "tier": "heuristic_reference",
+          "label": "Heuristic reference",
+          "description": "Textual REFERENCES or heuristic edges (low confidence; verify manually).",
+          "items": []
+        },
+        "historical_co_change": {
+          "tier": "historical_co_change",
+          "label": "Historical co-change",
+          "description": "CO_CHANGES_WITH git-history correlation only (not a structural dependency).",
+          "items": []
+        }
+      }
+    },
+    {
+      "demo_label": "measured",
+      "data": {
+        "revision_id": 1,
+        "commit_sha": "1111111111111111111111111111111111111111",
+        "target_type": "symbol",
+        "target": "pkg.version",
+        "target_symbol_ids": [
+          2
+        ],
+        "target_paths": [
+          "pkg/__init__.py"
+        ],
+        "max_depth": 2,
+        "cycles_encountered": false,
+        "tier_counts": {
+          "direct_reference": 0,
+          "import_dependency": 0,
+          "type_relation": 0,
+          "heuristic_reference": 0,
+          "historical_co_change": 0
+        },
+        "direct_reference": {
+          "tier": "direct_reference",
+          "label": "Direct reference",
+          "description": "CALLS / ROUTES_TO edges resolved by the parser or resolver.",
+          "items": []
+        },
+        "import_dependency": {
+          "tier": "import_dependency",
+          "label": "Import dependency",
+          "description": "IMPORTS edges targeting the symbol or its containing module.",
+          "items": []
+        },
+        "type_relation": {
+          "tier": "type_relation",
+          "label": "Type relation",
+          "description": "EXTENDS inheritance / type hierarchy edges.",
+          "items": []
+        },
+        "heuristic_reference": {
+          "tier": "heuristic_reference",
+          "label": "Heuristic reference",
+          "description": "Textual REFERENCES or heuristic edges (low confidence; verify manually).",
+          "items": []
+        },
+        "historical_co_change": {
+          "tier": "historical_co_change",
+          "label": "Historical co-change",
+          "description": "CO_CHANGES_WITH git-history correlation only (not a structural dependency).",
+          "items": []
+        }
+      }
+    },
+    {
+      "demo_label": "measured",
+      "data": {
+        "revision_id": 1,
+        "commit_sha": "1111111111111111111111111111111111111111",
+        "target_type": "symbol",
+        "target": "pkg.service",
+        "target_symbol_ids": [
+          3
+        ],
+        "target_paths": [
+          "pkg/service.py"
+        ],
+        "max_depth": 2,
+        "cycles_encountered": false,
+        "tier_counts": {
+          "direct_reference": 0,
+          "import_dependency": 0,
+          "type_relation": 0,
+          "heuristic_reference": 0,
+          "historical_co_change": 0
+        },
+        "direct_reference": {
+          "tier": "direct_reference",
+          "label": "Direct reference",
+          "description": "CALLS / ROUTES_TO edges resolved by the parser or resolver.",
+          "items": []
+        },
+        "import_dependency": {
+          "tier": "import_dependency",
+          "label": "Import dependency",
+          "description": "IMPORTS edges targeting the symbol or its containing module.",
+          "items": []
+        },
+        "type_relation": {
+          "tier": "type_relation",
+          "label": "Type relation",
+          "description": "EXTENDS inheritance / type hierarchy edges.",
+          "items": []
+        },
+        "heuristic_reference": {
+          "tier": "heuristic_reference",
+          "label": "Heuristic reference",
+          "description": "Textual REFERENCES or heuristic edges (low confidence; verify manually).",
+          "items": []
+        },
+        "historical_co_change": {
+          "tier": "historical_co_change",
+          "label": "Historical co-change",
+          "description": "CO_CHANGES_WITH git-history correlation only (not a structural dependency).",
+          "items": []
+        }
+      }
+    },
+    {
+      "demo_label": "measured",
+      "data": {
+        "revision_id": 1,
+        "commit_sha": "1111111111111111111111111111111111111111",
+        "target_type": "symbol",
+        "target": "pkg.service.AuthService",
+        "target_symbol_ids": [
+          4
+        ],
+        "target_paths": [
+          "pkg/service.py"
+        ],
+        "max_depth": 2,
+        "cycles_encountered": false,
+        "tier_counts": {
+          "direct_reference": 0,
+          "import_dependency": 0,
+          "type_relation": 0,
+          "heuristic_reference": 0,
+          "historical_co_change": 0
+        },
+        "direct_reference": {
+          "tier": "direct_reference",
+          "label": "Direct reference",
+          "description": "CALLS / ROUTES_TO edges resolved by the parser or resolver.",
+          "items": []
+        },
+        "import_dependency": {
+          "tier": "import_dependency",
+          "label": "Import dependency",
+          "description": "IMPORTS edges targeting the symbol or its containing module.",
+          "items": []
+        },
+        "type_relation": {
+          "tier": "type_relation",
+          "label": "Type relation",
+          "description": "EXTENDS inheritance / type hierarchy edges.",
+          "items": []
+        },
+        "heuristic_reference": {
+          "tier": "heuristic_reference",
+          "label": "Heuristic reference",
+          "description": "Textual REFERENCES or heuristic edges (low confidence; verify manually).",
+          "items": []
+        },
+        "historical_co_change": {
+          "tier": "historical_co_change",
+          "label": "Historical co-change",
+          "description": "CO_CHANGES_WITH git-history correlation only (not a structural dependency).",
+          "items": []
+        }
+      }
+    },
+    {
+      "demo_label": "measured",
+      "data": {
+        "revision_id": 1,
+        "commit_sha": "1111111111111111111111111111111111111111",
+        "target_type": "symbol",
+        "target": "pkg.service.AuthService.login",
+        "target_symbol_ids": [
+          5
+        ],
+        "target_paths": [
+          "pkg/service.py"
+        ],
+        "max_depth": 2,
+        "cycles_encountered": false,
+        "tier_counts": {
+          "direct_reference": 0,
+          "import_dependency": 0,
+          "type_relation": 0,
+          "heuristic_reference": 0,
+          "historical_co_change": 0
+        },
+        "direct_reference": {
+          "tier": "direct_reference",
+          "label": "Direct reference",
+          "description": "CALLS / ROUTES_TO edges resolved by the parser or resolver.",
+          "items": []
+        },
+        "import_dependency": {
+          "tier": "import_dependency",
+          "label": "Import dependency",
+          "description": "IMPORTS edges targeting the symbol or its containing module.",
+          "items": []
+        },
+        "type_relation": {
+          "tier": "type_relation",
+          "label": "Type relation",
+          "description": "EXTENDS inheritance / type hierarchy edges.",
+          "items": []
+        },
+        "heuristic_reference": {
+          "tier": "heuristic_reference",
+          "label": "Heuristic reference",
+          "description": "Textual REFERENCES or heuristic edges (low confidence; verify manually).",
+          "items": []
+        },
+        "historical_co_change": {
+          "tier": "historical_co_change",
+          "label": "Historical co-change",
+          "description": "CO_CHANGES_WITH git-history correlation only (not a structural dependency).",
+          "items": []
+        }
+      }
+    },
+    {
+      "demo_label": "measured",
+      "data": {
+        "revision_id": 1,
+        "commit_sha": "1111111111111111111111111111111111111111",
+        "target_type": "symbol",
+        "target": "pkg.service.AuthService.login.normalize",
+        "target_symbol_ids": [
+          6
+        ],
+        "target_paths": [
+          "pkg/service.py"
+        ],
+        "max_depth": 2,
+        "cycles_encountered": false,
+        "tier_counts": {
+          "direct_reference": 1,
+          "import_dependency": 0,
+          "type_relation": 0,
+          "heuristic_reference": 0,
+          "historical_co_change": 0
+        },
+        "direct_reference": {
+          "tier": "direct_reference",
+          "label": "Direct reference",
+          "description": "CALLS / ROUTES_TO edges resolved by the parser or resolver.",
+          "items": [
+            {
+              "tier": "direct_reference",
+              "depth": 1,
+              "path": "pkg/service.py",
+              "symbol": "pkg.service.AuthService.login",
+              "symbol_id": 5,
+              "edge_type": "CALLS",
+              "origin": "resolver",
+              "resolution_method": "local_scope",
+              "confidence": 0.95,
+              "via_symbol": "pkg.service.AuthService.login.normalize",
+              "evidence_path": "pkg/service.py",
+              "evidence_start": 18,
+              "evidence_end": 18,
+              "note": null
+            }
+          ]
+        },
+        "import_dependency": {
+          "tier": "import_dependency",
+          "label": "Import dependency",
+          "description": "IMPORTS edges targeting the symbol or its containing module.",
+          "items": []
+        },
+        "type_relation": {
+          "tier": "type_relation",
+          "label": "Type relation",
+          "description": "EXTENDS inheritance / type hierarchy edges.",
+          "items": []
+        },
+        "heuristic_reference": {
+          "tier": "heuristic_reference",
+          "label": "Heuristic reference",
+          "description": "Textual REFERENCES or heuristic edges (low confidence; verify manually).",
+          "items": []
+        },
+        "historical_co_change": {
+          "tier": "historical_co_change",
+          "label": "Historical co-change",
+          "description": "CO_CHANGES_WITH git-history correlation only (not a structural dependency).",
+          "items": []
+        }
+      }
+    }
+  ]
+}

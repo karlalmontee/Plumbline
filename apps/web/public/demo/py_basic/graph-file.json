@@ -1,0 +1,63 @@
+{
+  "demo_label": "measured",
+  "data": {
+    "revision_id": 1,
+    "commit_sha": "1111111111111111111111111111111111111111",
+    "level": "file",
+    "node_cap": 400,
+    "total_nodes": 4,
+    "total_edges": 0,
+    "truncated": false,
+    "nodes": [
+      {
+        "id": "README.md",
+        "label": "README.md",
+        "level": "file",
+        "path": "README.md",
+        "module_name": null,
+        "kind": "markdown",
+        "start_line": null,
+        "end_line": null,
+        "fan_in": 0,
+        "fan_out": 0
+      },
+      {
+        "id": "pkg/__init__.py",
+        "label": "pkg/__init__.py",
+        "level": "file",
+        "path": "pkg/__init__.py",
+        "module_name": "pkg",
+        "kind": "python",
+        "start_line": null,
+        "end_line": null,
+        "fan_in": 0,
+        "fan_out": 0
+      },
+      {
+        "id": "pkg/service.py",
+        "label": "pkg/service.py",
+        "level": "file",
+        "path": "pkg/service.py",
+        "module_name": "pkg.service",
+        "kind": "python",
+        "start_line": null,
+        "end_line": null,
+        "fan_in": 0,
+        "fan_out": 0
+      },
+      {
+        "id": "pkg/utils.py",
+        "label": "pkg/utils.py",
+        "level": "file",
+        "path": "pkg/utils.py",
+        "module_name": "pkg.utils",
+        "kind": "python",
+        "start_line": null,
+        "end_line": null,
+        "fan_in": 0,
+        "fan_out": 0
+      }
+    ],
+    "edges": []
+  }
+}
