@@ -20,6 +20,7 @@ from plumbline.db.store import Store
 from plumbline.ingest.scanner import ScannedFile
 from plumbline.parser.base import ParsedSymbol, ParseResult
 from plumbline.parser.imports import ModuleResolver
+from plumbline.parser.ts_imports import TypeScriptImportResolver
 from plumbline.resolver.calls import (
     CONFIDENCE_IMPORT_MAP,
     CONFIDENCE_MODULE_ATTR,
@@ -36,7 +37,11 @@ class ConsistencyError(ValueError):
     """Raised when a symbol span or edge endpoint violates repository consistency."""
 
 
-def collect_revision_edges(results: Sequence[ParseResult]) -> list[ResolvedEdge]:
+def collect_revision_edges(
+    results: Sequence[ParseResult],
+    *,
+    snapshot_root: Path | None = None,
+) -> list[ResolvedEdge]:
     """Collect DEFINES, IMPORTS, EXTENDS, CALLS, and REFERENCES edges across ``results``."""
     known_symbols = {sym.qualified_name for res in results for sym in res.symbols}
     edges: list[ResolvedEdge] = []
@@ -60,12 +65,25 @@ def collect_revision_edges(results: Sequence[ParseResult]) -> list[ResolvedEdge]
                     )
                 )
 
-    # 2. IMPORTS edges from resolved internal imports.
-    mod_resolver = ModuleResolver(results)
+    # 2. IMPORTS edges from resolved internal imports (Python + TypeScript/JavaScript).
+    py_results = [r for r in results if r.language == "python"]
+    ts_results = [r for r in results if r.language in ("typescript", "javascript")]
+    mod_resolver = ModuleResolver(py_results) if py_results else None
+    ts_resolver = (
+        TypeScriptImportResolver(ts_results, snapshot_root=snapshot_root) if ts_results else None
+    )
+
     for res in results:
         if res.module_name not in known_symbols:
             continue
-        for resolved in mod_resolver.resolve_file(res):
+        if res.language == "python" and mod_resolver is not None:
+            resolved_imports = mod_resolver.resolve_file(res)
+        elif res.language in ("typescript", "javascript") and ts_resolver is not None:
+            resolved_imports = ts_resolver.resolve_file(res)
+        else:
+            resolved_imports = ()
+
+        for resolved in resolved_imports:
             if resolved.is_external:
                 continue
             target_qname = resolved.target_symbol or resolved.target_module
