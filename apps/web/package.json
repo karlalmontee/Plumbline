@@ -12,6 +12,7 @@
     "api:types": "openapi-typescript openapi.json -o src/lib/api-types.ts"
   },
   "dependencies": {
+    "@xyflow/react": "^13.0.3",
     "next": "^15.3.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
