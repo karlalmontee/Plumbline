@@ -1,12 +1,16 @@
-import { SectionShell } from "@/components/section-shell";
+import { Suspense } from "react";
+import { AskWorkspace } from "@/components/ask-workspace";
 
 export default function AskPage() {
   return (
-    <SectionShell
-      index="02 / Ask"
-      title="Verified Investigator"
-      description="Query an indexed revision with bounded read-only tools, deterministic claim verification, and full investigation traces."
-      statusNote="Connected to POST /api/revisions/{id}/ask via the typed API client. Interactive workspace UI arrives in Step 40."
-    />
+    <Suspense
+      fallback={
+        <div className="rounded-lg border border-zinc-200 bg-white p-8 font-mono text-xs text-zinc-400">
+          Loading Ask workspace...
+        </div>
+      }
+    >
+      <AskWorkspace />
+    </Suspense>
   );
 }

@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from starlette.requests import Request
 from starlette.responses import JSONResponse
@@ -66,6 +68,17 @@ def create_app(
         title="Plumbline API",
         version=__version__,
         responses={500: {"model": ErrorResponse}},
+    )
+    raw_origins = os.environ.get(
+        "PLUMBLINE_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
+    )
+    cors_origins = [o.strip() for o in raw_origins.split(",") if o.strip()]
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["*"],
     )
     app.add_middleware(RequestIDMiddleware)
     install_error_handlers(app)

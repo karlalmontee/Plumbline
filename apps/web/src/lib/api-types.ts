@@ -140,6 +140,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/revisions/{revision_id}/files/span": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read File Span */
+        get: operations["read_file_span_api_revisions__revision_id__files_span_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -281,6 +298,43 @@ export interface components {
         /** ErrorResponse */
         ErrorResponse: {
             error: components["schemas"]["ErrorBody"];
+        };
+        /** FileLineResponse */
+        FileLineResponse: {
+            /** Line Number */
+            line_number: number;
+            /** Text */
+            text: string;
+            /** Highlighted */
+            highlighted: boolean;
+        };
+        /** FileSpanResponse */
+        FileSpanResponse: {
+            /** Revision Id */
+            revision_id: number;
+            /** Commit Sha */
+            commit_sha: string;
+            /** Path */
+            path: string;
+            /** Language */
+            language: string | null;
+            /** Start Line */
+            start_line: number;
+            /** End Line */
+            end_line: number;
+            /** Highlight Start */
+            highlight_start: number;
+            /** Highlight End */
+            highlight_end: number;
+            /** Total Lines */
+            total_lines: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "snapshot" | "chunks";
+            /** Lines */
+            lines: components["schemas"]["FileLineResponse"][];
         };
         /** GraphEdgeResponse */
         GraphEdgeResponse: {
@@ -1172,6 +1226,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AskResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_file_span_api_revisions__revision_id__files_span_get: {
+        parameters: {
+            query: {
+                path: string;
+                start_line?: number;
+                end_line?: number | null;
+                context_lines?: number;
+            };
+            header?: never;
+            path: {
+                revision_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileSpanResponse"];
                 };
             };
             /** @description Validation Error */

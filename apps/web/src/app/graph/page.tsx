@@ -1,12 +1,16 @@
-import { SectionShell } from "@/components/section-shell";
+import { Suspense } from "react";
+import { GraphExplorer } from "@/components/graph-explorer";
 
 export default function GraphPage() {
   return (
-    <SectionShell
-      index="03 / Graph"
-      title="Dependency Graph"
-      description="Inspect file-level and symbol-level dependencies with explicit edge types, resolution methods, and confidence scores."
-      statusNote="Connected to GET /api/revisions/{id}/graph via the typed API client. Interactive graph explorer arrives in Step 39."
-    />
+    <Suspense
+      fallback={
+        <div className="rounded-lg border border-zinc-200 bg-white p-8 font-mono text-xs text-zinc-400">
+          Loading Dependency Explorer...
+        </div>
+      }
+    >
+      <GraphExplorer />
+    </Suspense>
   );
 }
