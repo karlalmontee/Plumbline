@@ -1,0 +1,51 @@
+{
+  "demo_label": "measured",
+  "data": {
+    "revision_id": 1,
+    "commit_sha": "1111111111111111111111111111111111111111",
+    "level": "module",
+    "node_cap": 400,
+    "total_nodes": 3,
+    "total_edges": 0,
+    "truncated": false,
+    "nodes": [
+      {
+        "id": "pkg",
+        "label": "pkg",
+        "level": "module",
+        "path": "pkg/__init__.py",
+        "module_name": "pkg",
+        "kind": "module",
+        "start_line": null,
+        "end_line": null,
+        "fan_in": 0,
+        "fan_out": 0
+      },
+      {
+        "id": "pkg.service",
+        "label": "pkg.service",
+        "level": "module",
+        "path": "pkg/service.py",
+        "module_name": "pkg.service",
+        "kind": "module",
+        "start_line": null,
+        "end_line": null,
+        "fan_in": 0,
+        "fan_out": 0
+      },
+      {
+        "id": "pkg.utils",
+        "label": "pkg.utils",
+        "level": "module",
+        "path": "pkg/utils.py",
+        "module_name": "pkg.utils",
+        "kind": "module",
+        "start_line": null,
+        "end_line": null,
+        "fan_in": 0,
+        "fan_out": 0
+      }
+    ],
+    "edges": []
+  }
+}

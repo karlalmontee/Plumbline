@@ -15,6 +15,7 @@ import {
   getVerificationBadgeMeta,
   partitionClaims,
 } from "@/lib/ask-helpers";
+import { DEMO_CHANGE_EVENT, isDemoModeEnabled } from "@/lib/demo-mode";
 import { buildFollowUpQuestionsFromAnswer } from "@/lib/impact-health-helpers";
 import { shortSha } from "@/lib/workspace-helpers";
 import { CodeViewer } from "./code-viewer";
@@ -155,6 +156,14 @@ export function AskWorkspace() {
   // Drawers
   const [traceOpen, setTraceOpen] = useState(false);
   const [retrievalOpen, setRetrievalOpen] = useState(false);
+  const [demoOn, setDemoOn] = useState(false);
+
+  useEffect(() => {
+    const sync = () => setDemoOn(isDemoModeEnabled());
+    sync();
+    window.addEventListener(DEMO_CHANGE_EVENT, sync);
+    return () => window.removeEventListener(DEMO_CHANGE_EVENT, sync);
+  }, []);
 
   // Sync revision metadata silently when revisionInput is a valid positive integer
   useEffect(() => {
@@ -380,6 +389,16 @@ export function AskWorkspace() {
           <div className="space-y-5 lg:col-span-7">
             {/* Answer Summary Card */}
             <div className="rounded-lg border border-zinc-200 bg-white p-5">
+              {demoOn && (
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded border border-amber-200 bg-amber-50/70 px-3 py-2 text-[11px] text-amber-950">
+                  <span className="font-mono text-[10px] font-medium uppercase tracking-wider">
+                    Illustrative Answer · Measured Verifier
+                  </span>
+                  <span className="text-amber-900">
+                    Scripted walkthrough narrative; citations &amp; badges measured against pinned SHA.
+                  </span>
+                </div>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 pb-3">
                 <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-zinc-500">
                   <span>SHA {shortSha(answer.commit_sha)}</span>

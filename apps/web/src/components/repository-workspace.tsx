@@ -10,6 +10,12 @@ import {
   type RevisionOverviewResponse,
 } from "@/lib/api-client";
 import {
+  DEMO_CHANGE_EVENT,
+  getDemoRepoId,
+  isDemoModeEnabled,
+  revisionIdForDemoRepo,
+} from "@/lib/demo-mode";
+import {
   computeLanguageBreakdown,
   computeStageSteps,
   extractUnparsedSummary,
@@ -19,6 +25,7 @@ import {
   shortSha,
   validateGithubUrlInput,
 } from "@/lib/workspace-helpers";
+import { DemoEvalPanel } from "./demo-eval-panel";
 
 const LIMITS = [
   { label: "Max files", value: "2,000" },
@@ -53,6 +60,7 @@ export function RepositoryWorkspace() {
   const [job, setJob] = useState<JobStatusResponse | null>(null);
   const [overview, setOverview] = useState<RevisionOverviewResponse | null>(null);
   const [activeRevisionId, setActiveRevisionId] = useState<number | null>(null);
+  const [demoOn, setDemoOn] = useState(false);
 
   const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -64,6 +72,30 @@ export function RepositoryWorkspace() {
   }, []);
 
   useEffect(() => clearPoll, [clearPoll]);
+
+  useEffect(() => {
+    const syncDemo = () => {
+      const enabled = isDemoModeEnabled();
+      setDemoOn(enabled);
+      if (enabled) {
+        const revId = revisionIdForDemoRepo(getDemoRepoId());
+        setExistingRevInput(String(revId));
+        void client
+          .getRevisionOverview(revId)
+          .then((data) => {
+            setOverview(data);
+            setActiveRevisionId(revId);
+            setApiError(null);
+          })
+          .catch(() => {
+            // handled via manual load if needed
+          });
+      }
+    };
+    syncDemo();
+    window.addEventListener(DEMO_CHANGE_EVENT, syncDemo);
+    return () => window.removeEventListener(DEMO_CHANGE_EVENT, syncDemo);
+  }, [client]);
 
   const toErrorState = (err: unknown): ErrorState => {
     if (err instanceof PlumblineApiError) {
@@ -190,9 +222,16 @@ export function RepositoryWorkspace() {
     <div className="space-y-10">
       {/* Page header */}
       <section className="border-b border-zinc-200 pb-8">
-        <p className="font-mono text-xs uppercase tracking-widest text-zinc-400">
-          01 / Repository Setup &amp; Overview
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-mono text-xs uppercase tracking-widest text-zinc-400">
+            01 / Repository Setup &amp; Overview
+          </p>
+          {demoOn && (
+            <span className="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-emerald-900">
+              Measured · Pre-Indexed Demo Overview
+            </span>
+          )}
+        </div>
         <h1 className="mt-2.5 text-3xl font-semibold tracking-tight text-zinc-950">
           Index a repository at an exact commit SHA.
         </h1>
@@ -797,6 +836,8 @@ export function RepositoryWorkspace() {
           </section>
         </div>
       )}
+
+      {demoOn && <DemoEvalPanel />}
     </div>
   );
 }

@@ -1,0 +1,119 @@
+{
+  "demo_label": "measured",
+  "revision_id": 2,
+  "commit_sha": "2222222222222222222222222222222222222222",
+  "files": {
+    "README.md": {
+      "language": "markdown",
+      "total_lines": 5,
+      "lines": [
+        "# py_cycle fixture",
+        "",
+        "Python package with a deliberate mutual import cycle (`pkg.alpha <-> pkg.beta`),",
+        "a stable leaf dependency (`pkg.core`), and `__main__`, CLI, and FastAPI app",
+        "entry points (Step 17)."
+      ]
+    },
+    "pkg/__init__.py": {
+      "language": "python",
+      "total_lines": 1,
+      "lines": [
+        "\"\"\"Package marker.\"\"\""
+      ]
+    },
+    "pkg/__main__.py": {
+      "language": "python",
+      "total_lines": 11,
+      "lines": [
+        "\"\"\"Package __main__ entry point.\"\"\"",
+        "",
+        "from pkg.cli import run_cli",
+        "",
+        "",
+        "def main() -> str:",
+        "    return run_cli()",
+        "",
+        "",
+        "if __name__ == \"__main__\":",
+        "    main()"
+      ]
+    },
+    "pkg/alpha.py": {
+      "language": "python",
+      "total_lines": 10,
+      "lines": [
+        "\"\"\"Module alpha participating in a deliberate import cycle with pkg.beta.\"\"\"",
+        "",
+        "from pkg.beta import beta_step",
+        "from pkg.core import base_token",
+        "",
+        "",
+        "def alpha_step(n: int) -> str:",
+        "    if n <= 0:",
+        "        return base_token()",
+        "    return beta_step(n - 1)"
+      ]
+    },
+    "pkg/beta.py": {
+      "language": "python",
+      "total_lines": 7,
+      "lines": [
+        "\"\"\"Module beta participating in a deliberate import cycle with pkg.alpha.\"\"\"",
+        "",
+        "from pkg.alpha import alpha_step",
+        "",
+        "",
+        "def beta_step(n: int) -> str:",
+        "    return alpha_step(n)"
+      ]
+    },
+    "pkg/cli.py": {
+      "language": "python",
+      "total_lines": 11,
+      "lines": [
+        "\"\"\"CLI entry point module.\"\"\"",
+        "",
+        "import argparse",
+        "",
+        "from pkg.alpha import alpha_step",
+        "",
+        "",
+        "def run_cli() -> str:",
+        "    parser = argparse.ArgumentParser(prog=\"cycle-tool\")",
+        "    parser.parse_args([])",
+        "    return alpha_step(1)"
+      ]
+    },
+    "pkg/core.py": {
+      "language": "python",
+      "total_lines": 5,
+      "lines": [
+        "\"\"\"Leaf utility module with zero outgoing dependencies (fan_out=0, instability=0.0).\"\"\"",
+        "",
+        "",
+        "def base_token() -> str:",
+        "    return \"core-v1\""
+      ]
+    },
+    "pkg/server.py": {
+      "language": "python",
+      "total_lines": 14,
+      "lines": [
+        "\"\"\"Web framework application entry point.\"\"\"",
+        "",
+        "from fastapi import FastAPI",
+        "",
+        "from pkg.core import base_token",
+        "",
+        "",
+        "def create_app() -> object:",
+        "    app = FastAPI()",
+        "    return app",
+        "",
+        "",
+        "def status_token() -> str:",
+        "    return base_token()"
+      ]
+    }
+  }
+}

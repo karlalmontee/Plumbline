@@ -1,0 +1,239 @@
+{
+  "demo_label": "measured",
+  "data": {
+    "revision_id": 2,
+    "repository_id": 2,
+    "commit_sha": "2222222222222222222222222222222222222222",
+    "status": "ready",
+    "parser_coverage": {
+      "ok": {
+        "files": 7,
+        "lines": 59
+      },
+      "partial": {
+        "files": 0,
+        "lines": 0
+      },
+      "failed": {
+        "files": 0,
+        "lines": 0
+      },
+      "unsupported": {
+        "files": 1,
+        "lines": 5
+      },
+      "total_files": 8,
+      "total_lines": 64,
+      "by_language": {
+        "markdown": {
+          "ok": 0,
+          "partial": 0,
+          "failed": 0,
+          "unsupported": 1
+        },
+        "python": {
+          "ok": 7,
+          "partial": 0,
+          "failed": 0,
+          "unsupported": 0
+        }
+      },
+      "unsupported_frameworks": []
+    },
+    "file_count": 8,
+    "symbol_count": 14,
+    "edge_count": 20,
+    "languages": {
+      "markdown": 1,
+      "python": 7
+    },
+    "edge_counts_by_type": {
+      "CALLS": 7,
+      "DEFINES": 7,
+      "IMPORTS": 6
+    },
+    "modules": [
+      {
+        "module_name": "pkg",
+        "path": "pkg/__init__.py",
+        "package": "pkg",
+        "language": "python",
+        "parse_status": "ok",
+        "symbol_count": 0,
+        "class_count": 0,
+        "function_count": 0,
+        "method_count": 0,
+        "imports": [],
+        "imported_by": [],
+        "docstring": "Package marker."
+      },
+      {
+        "module_name": "pkg.__main__",
+        "path": "pkg/__main__.py",
+        "package": "pkg",
+        "language": "python",
+        "parse_status": "ok",
+        "symbol_count": 1,
+        "class_count": 0,
+        "function_count": 1,
+        "method_count": 0,
+        "imports": [
+          "pkg.cli"
+        ],
+        "imported_by": [],
+        "docstring": "Package __main__ entry point."
+      },
+      {
+        "module_name": "pkg.alpha",
+        "path": "pkg/alpha.py",
+        "package": "pkg",
+        "language": "python",
+        "parse_status": "ok",
+        "symbol_count": 1,
+        "class_count": 0,
+        "function_count": 1,
+        "method_count": 0,
+        "imports": [
+          "pkg.beta",
+          "pkg.core"
+        ],
+        "imported_by": [
+          "pkg.beta",
+          "pkg.cli"
+        ],
+        "docstring": "Module alpha participating in a deliberate import cycle with pkg.beta."
+      },
+      {
+        "module_name": "pkg.beta",
+        "path": "pkg/beta.py",
+        "package": "pkg",
+        "language": "python",
+        "parse_status": "ok",
+        "symbol_count": 1,
+        "class_count": 0,
+        "function_count": 1,
+        "method_count": 0,
+        "imports": [
+          "pkg.alpha"
+        ],
+        "imported_by": [
+          "pkg.alpha"
+        ],
+        "docstring": "Module beta participating in a deliberate import cycle with pkg.alpha."
+      },
+      {
+        "module_name": "pkg.cli",
+        "path": "pkg/cli.py",
+        "package": "pkg",
+        "language": "python",
+        "parse_status": "ok",
+        "symbol_count": 1,
+        "class_count": 0,
+        "function_count": 1,
+        "method_count": 0,
+        "imports": [
+          "pkg.alpha"
+        ],
+        "imported_by": [
+          "pkg.__main__"
+        ],
+        "docstring": "CLI entry point module."
+      },
+      {
+        "module_name": "pkg.core",
+        "path": "pkg/core.py",
+        "package": "pkg",
+        "language": "python",
+        "parse_status": "ok",
+        "symbol_count": 1,
+        "class_count": 0,
+        "function_count": 1,
+        "method_count": 0,
+        "imports": [],
+        "imported_by": [
+          "pkg.alpha",
+          "pkg.server"
+        ],
+        "docstring": "Leaf utility module with zero outgoing dependencies (fan_out=0, instability=0.0)."
+      },
+      {
+        "module_name": "pkg.server",
+        "path": "pkg/server.py",
+        "package": "pkg",
+        "language": "python",
+        "parse_status": "ok",
+        "symbol_count": 2,
+        "class_count": 0,
+        "function_count": 2,
+        "method_count": 0,
+        "imports": [
+          "pkg.core"
+        ],
+        "imported_by": [],
+        "docstring": "Web framework application entry point."
+      }
+    ],
+    "entry_points": [
+      {
+        "kind": "main",
+        "module_name": "pkg.__main__",
+        "path": "pkg/__main__.py",
+        "symbol_id": 19,
+        "qualified_name": "pkg.__main__",
+        "start_line": 1,
+        "end_line": 11,
+        "reason": "__main__.py package entry module"
+      },
+      {
+        "kind": "cli",
+        "module_name": "pkg.cli",
+        "path": "pkg/cli.py",
+        "symbol_id": 25,
+        "qualified_name": "pkg.cli",
+        "start_line": 1,
+        "end_line": 11,
+        "reason": "CLI parser/application definition (argparse/click/typer)"
+      },
+      {
+        "kind": "framework_app",
+        "module_name": "pkg.server",
+        "path": "pkg/server.py",
+        "symbol_id": 29,
+        "qualified_name": "pkg.server",
+        "start_line": 1,
+        "end_line": 14,
+        "reason": "Framework application instance (FastAPI/Flask/Starlette)"
+      },
+      {
+        "kind": "main",
+        "module_name": "pkg.__main__",
+        "path": "pkg/__main__.py",
+        "symbol_id": 20,
+        "qualified_name": "pkg.__main__.main",
+        "start_line": 6,
+        "end_line": 7,
+        "reason": "Top-level entry function main()"
+      },
+      {
+        "kind": "cli",
+        "module_name": "pkg.cli",
+        "path": "pkg/cli.py",
+        "symbol_id": 26,
+        "qualified_name": "pkg.cli.run_cli",
+        "start_line": 8,
+        "end_line": 11,
+        "reason": "Top-level entry function run_cli()"
+      },
+      {
+        "kind": "framework_app",
+        "module_name": "pkg.server",
+        "path": "pkg/server.py",
+        "symbol_id": 30,
+        "qualified_name": "pkg.server.create_app",
+        "start_line": 8,
+        "end_line": 10,
+        "reason": "Application factory function create_app()"
+      }
+    ]
+  }
+}

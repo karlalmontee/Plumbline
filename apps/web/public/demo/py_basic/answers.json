@@ -1,0 +1,125 @@
+{
+  "items": [
+    {
+      "demo_label": "illustrative",
+      "verifier_label": "measured",
+      "demo_note": "Illustrative walkthrough answer (scripted without a live LLM); tool trace and ClaimVerifier status badges are measured against the real indexed SHA.",
+      "response": {
+        "revision_id": 1,
+        "commit_sha": "1111111111111111111111111111111111111111",
+        "question": "How does AuthService.login authenticate and normalize usernames?",
+        "investigation_id": "68c9856e68534b28ba081d0b41f7a360",
+        "model": "mock-llm-v1",
+        "status": "completed",
+        "cached": false,
+        "answer_summary": "AuthService.login normalizes the incoming username via normalize() before checking credentials.",
+        "claims": [
+          {
+            "id": "c1",
+            "text": "AuthService.login invokes normalize on the username in pkg/service.py.",
+            "kind": "fact",
+            "status": "verified",
+            "reason": "All citation, identifier, graph-edge, and secret checks passed.",
+            "failures": [],
+            "citations": [
+              {
+                "revision": "1111111111111111111111111111111111111111",
+                "path": "pkg/service.py",
+                "start_line": 12,
+                "end_line": 19,
+                "symbol": "pkg.service.AuthService.login",
+                "valid": true,
+                "failures": [],
+                "excerpt": "    def login(self, username: str) -> str:\n        \"\"\"Issue a token for username.\"\"\"\n\n        def normalize(raw: str) -> str:\n            return raw.strip().lower()\n\n        return f\"{self.issuer}:{normalize(username)}\"\n",
+                "reason": null
+              }
+            ],
+            "identifiers": [
+              "AuthService.login",
+              "normalize"
+            ],
+            "missing_identifiers": [],
+            "edge_evidence": [
+              {
+                "source": "pkg.service.AuthService.login",
+                "target": "pkg.service.AuthService.login.normalize",
+                "edge_type": "CALLS",
+                "origin": "resolver",
+                "resolution_method": "local_scope",
+                "confidence": 0.95
+              }
+            ]
+          },
+          {
+            "id": "c2",
+            "text": "Example unverified claim: AuthService.login writes audit records to RedisCache.",
+            "kind": "fact",
+            "status": "unverified",
+            "reason": "path 'pkg/redis_cache.py' is not in the indexed file set",
+            "failures": [
+              "missing_path"
+            ],
+            "citations": [
+              {
+                "revision": "1111111111111111111111111111111111111111",
+                "path": "pkg/redis_cache.py",
+                "start_line": 1,
+                "end_line": 5,
+                "symbol": null,
+                "valid": false,
+                "failures": [
+                  "missing_path"
+                ],
+                "excerpt": null,
+                "reason": "path 'pkg/redis_cache.py' is not in the indexed file set"
+              }
+            ],
+            "identifiers": [
+              "RedisCache"
+            ],
+            "missing_identifiers": [],
+            "edge_evidence": []
+          }
+        ],
+        "searched": [
+          "AuthService.login",
+          "normalize"
+        ],
+        "status_counts": {
+          "verified": 1,
+          "partial": 0,
+          "inference": 0,
+          "unverified": 1,
+          "not_found": 0
+        },
+        "trace": [
+          {
+            "step_index": 1,
+            "tool_name": "search_symbol",
+            "arguments": {
+              "query": "AuthService.login"
+            },
+            "summary": "search_symbol('AuthService.login') -> 4 hits",
+            "latency_ms": 1.003,
+            "ok": true
+          },
+          {
+            "step_index": 2,
+            "tool_name": "read_span",
+            "arguments": {
+              "end": 19,
+              "path": "pkg/service.py",
+              "start": 12
+            },
+            "summary": "read_span(pkg/service.py:12-19) -> 8 lines",
+            "latency_ms": 1.141,
+            "ok": true
+          }
+        ],
+        "tool_calls_used": 2,
+        "tokens_used": 1214,
+        "missing_note": null
+      }
+    }
+  ]
+}

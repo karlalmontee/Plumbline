@@ -1,0 +1,103 @@
+{
+  "demo_label": "measured",
+  "revision_id": 1,
+  "commit_sha": "1111111111111111111111111111111111111111",
+  "files": {
+    "README.md": {
+      "language": "markdown",
+      "total_lines": 5,
+      "lines": [
+        "# fixtures/py_basic",
+        "",
+        "Small, varied Python fixture package used to test Tree-sitter symbol extraction (functions, async",
+        "functions, classes, methods, nested functions, decorators, qualified names and 1-based line spans).",
+        "Parsed as data only; never imported or executed."
+      ]
+    },
+    "pkg/__init__.py": {
+      "language": "python",
+      "total_lines": 6,
+      "lines": [
+        "\"\"\"Basic fixture package.\"\"\"",
+        "",
+        "",
+        "def version() -> str:",
+        "    \"\"\"Return the fixture package version.\"\"\"",
+        "    return \"0.1.0\""
+      ]
+    },
+    "pkg/service.py": {
+      "language": "python",
+      "total_lines": 30,
+      "lines": [
+        "\"\"\"Service classes with decorators, async methods and nested helpers.\"\"\"",
+        "",
+        "from dataclasses import dataclass",
+        "",
+        "",
+        "@dataclass",
+        "class AuthService:",
+        "    \"\"\"Handles user login.\"\"\"",
+        "",
+        "    issuer: str",
+        "",
+        "    def login(self, username: str) -> str:",
+        "        \"\"\"Issue a token for username.\"\"\"",
+        "",
+        "        def normalize(raw: str) -> str:",
+        "            return raw.strip().lower()",
+        "",
+        "        return f\"{self.issuer}:{normalize(username)}\"",
+        "",
+        "    async def refresh(self, token: str) -> str:",
+        "        \"\"\"Refresh an existing token asynchronously.\"\"\"",
+        "        return f\"refreshed:{token}\"",
+        "",
+        "    @classmethod",
+        "    def default(cls) -> \"AuthService\":",
+        "        return cls(issuer=\"plumbline\")",
+        "",
+        "    @staticmethod",
+        "    def is_valid_issuer(name: str) -> bool:",
+        "        return bool(name)"
+      ]
+    },
+    "pkg/utils.py": {
+      "language": "python",
+      "total_lines": 31,
+      "lines": [
+        "\"\"\"Standalone sync, async, decorated and nested functions.\"\"\"",
+        "",
+        "from functools import lru_cache",
+        "",
+        "",
+        "def add(a: int, b: int) -> int:",
+        "    \"\"\"Add two integers.\"\"\"",
+        "    return a + b",
+        "",
+        "",
+        "async def fetch_value(key: str) -> str:",
+        "    \"\"\"Fetch a value asynchronously.\"\"\"",
+        "    return key",
+        "",
+        "",
+        "@lru_cache(maxsize=16)",
+        "def outer(x: int) -> int:",
+        "    \"\"\"Outer function containing a nested helper.\"\"\"",
+        "",
+        "    def inner(y: int) -> int:",
+        "        return y * 2",
+        "",
+        "    return inner(x) + 1",
+        "",
+        "",
+        "class Container:",
+        "    \"\"\"Outer class with a nested class.\"\"\"",
+        "",
+        "    class Item:",
+        "        def label(self) -> str:",
+        "            return \"item\""
+      ]
+    }
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "items": [
+    {
+      "demo_label": "illustrative",
+      "verifier_label": "measured",
+      "demo_note": "Illustrative walkthrough answer (scripted without a live LLM); tool trace and ClaimVerifier status badges are measured against the real indexed SHA.",
+      "response": {
+        "revision_id": 2,
+        "commit_sha": "2222222222222222222222222222222222222222",
+        "question": "Which modules form an import cycle in this revision?",
+        "investigation_id": "0ad721ecc97748fcad45407954b47ab7",
+        "model": "mock-llm-v1",
+        "status": "completed",
+        "cached": false,
+        "answer_summary": "Modules pkg.alpha and pkg.beta import each other, forming a strongly connected import cycle.",
+        "claims": [
+          {
+            "id": "c1",
+            "text": "pkg/alpha.py imports from pkg/beta.py.",
+            "kind": "fact",
+            "status": "verified",
+            "reason": "All citation, identifier, graph-edge, and secret checks passed.",
+            "failures": [],
+            "citations": [
+              {
+                "revision": "2222222222222222222222222222222222222222",
+                "path": "pkg/alpha.py",
+                "start_line": 1,
+                "end_line": 5,
+                "symbol": null,
+                "valid": true,
+                "failures": [],
+                "excerpt": "\"\"\"Module alpha participating in a deliberate import cycle with pkg.beta.\"\"\"\n\nfrom pkg.beta import beta_step\nfrom pkg.core import base_token\n",
+                "reason": null
+              }
+            ],
+            "identifiers": [],
+            "missing_identifiers": [],
+            "edge_evidence": []
+          }
+        ],
+        "searched": [
+          "pkg.alpha",
+          "pkg.beta"
+        ],
+        "status_counts": {
+          "verified": 1,
+          "partial": 0,
+          "inference": 0,
+          "unverified": 0,
+          "not_found": 0
+        },
+        "trace": [
+          {
+            "step_index": 1,
+            "tool_name": "search_symbol",
+            "arguments": {
+              "query": "pkg.alpha"
+            },
+            "summary": "search_symbol('pkg.alpha') -> 9 hits",
+            "latency_ms": 1.077,
+            "ok": true
+          }
+        ],
+        "tool_calls_used": 1,
+        "tokens_used": 1223,
+        "missing_note": null
+      }
+    }
+  ]
+}
