@@ -64,6 +64,7 @@ from plumbline.llm import (
     LLMProvider,
     LLMProviderError,
 )
+from plumbline.mcp import MCPServerConfig, run_stdio_server
 from plumbline.search import ChunkSpec, HybridConfig, HybridRetriever, LexicalIndex
 from plumbline.security.secrets import install_secret_log_filter, redact
 from plumbline.security.url_validator import URLValidationError, validate_repo_url
@@ -1167,6 +1168,50 @@ def cmd_eval_impact(
     json_path, md_path = write_impact_validation_outputs(imp_report, od)
     typer.echo(format_impact_validation_markdown(imp_report))
     typer.echo(f"Wrote {json_path} and {md_path}")
+
+
+@app.command("mcp")
+def cmd_mcp(
+    db: Annotated[
+        Path | None,
+        typer.Option("--db", help="Path to SQLite database (default: .plumbline/plumbline.db)."),
+    ] = None,
+    revision: Annotated[
+        int | None,
+        typer.Option("--revision", "-r", help="Default revision ID (defaults to latest ready)."),
+    ] = None,
+    snapshot: Annotated[
+        Path | None,
+        typer.Option(
+            "--snapshot",
+            help="Optional local snapshot directory for exact source-line verification.",
+        ),
+    ] = None,
+    provider: Annotated[
+        str,
+        typer.Option("--provider", help="LLM provider for ask: auto, gemini, or mock."),
+    ] = "auto",
+    model: Annotated[
+        str | None,
+        typer.Option("--model", help="Optional Gemini model override for ask."),
+    ] = None,
+) -> None:
+    """Start the read-only Plumbline MCP server over stdio."""
+    if provider not in ("auto", "gemini", "mock"):
+        typer.echo("Error: --provider must be one of: auto, gemini, mock.", err=True)
+        raise typer.Exit(code=2)
+    provider_mode: ProviderMode = (
+        "auto" if provider == "auto" else ("gemini" if provider == "gemini" else "mock")
+    )
+    run_stdio_server(
+        MCPServerConfig(
+            db_path=_resolve_db_path(db),
+            revision_id=revision,
+            snapshot_root=snapshot,
+            provider_mode=provider_mode,
+            model=model,
+        )
+    )
 
 
 @app.command("export-demo")
