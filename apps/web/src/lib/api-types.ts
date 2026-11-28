@@ -106,6 +106,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Revision Diff */
+        get: operations["get_revision_diff_api_diff_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/revisions/{revision_id}/impact": {
         parameters: {
             query?: never;
@@ -250,6 +267,42 @@ export interface components {
          * @enum {string}
          */
         ClaimKind: "fact" | "inference" | "not_found";
+        /** CouplingShiftResponse */
+        CouplingShiftResponse: {
+            /** Module Name */
+            module_name: string;
+            /** Path */
+            path: string;
+            /** Base Fan In */
+            base_fan_in: number;
+            /** Head Fan In */
+            head_fan_in: number;
+            /** Delta Fan In */
+            delta_fan_in: number;
+            /** Base Fan Out */
+            base_fan_out: number;
+            /** Head Fan Out */
+            head_fan_out: number;
+            /** Delta Fan Out */
+            delta_fan_out: number;
+            /** Base Instability */
+            base_instability: number;
+            /** Head Instability */
+            head_instability: number;
+            /** Delta Instability */
+            delta_instability: number;
+        };
+        /** EdgeDiffItemResponse */
+        EdgeDiffItemResponse: {
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+            /** Edge Type */
+            edge_type: string;
+            /** Origin */
+            origin?: string | null;
+        };
         /**
          * EdgeOrigin
          * @enum {string}
@@ -260,6 +313,17 @@ export interface components {
          * @enum {string}
          */
         EdgeType: "IMPORTS" | "DEFINES" | "CALLS" | "EXTENDS" | "ROUTES_TO" | "REFERENCES" | "CO_CHANGES_WITH";
+        /** EdgeTypeDeltaResponse */
+        EdgeTypeDeltaResponse: {
+            /** Edge Type */
+            edge_type: string;
+            /** Added */
+            added: number;
+            /** Removed */
+            removed: number;
+            /** Net */
+            net: number;
+        };
         /** EntryPointResponse */
         EntryPointResponse: {
             /**
@@ -653,6 +717,41 @@ export interface components {
          * @enum {string}
          */
         ResolutionMethod: "local_scope" | "import_map" | "module_attr" | "reexport" | "self_method" | "inheritance" | "textual";
+        /** RevisionDiffResponse */
+        RevisionDiffResponse: {
+            /** Base Revision Id */
+            base_revision_id: number;
+            /** Head Revision Id */
+            head_revision_id: number;
+            /** Base Commit Sha */
+            base_commit_sha: string;
+            /** Head Commit Sha */
+            head_commit_sha: string;
+            /** Added Modules */
+            added_modules: string[];
+            /** Removed Modules */
+            removed_modules: string[];
+            /** Added Edge Count */
+            added_edge_count: number;
+            /** Removed Edge Count */
+            removed_edge_count: number;
+            /** Added Edges */
+            added_edges: components["schemas"]["EdgeDiffItemResponse"][];
+            /** Removed Edges */
+            removed_edges: components["schemas"]["EdgeDiffItemResponse"][];
+            /** Edge Deltas By Type */
+            edge_deltas_by_type: components["schemas"]["EdgeTypeDeltaResponse"][];
+            /** New Cycles */
+            new_cycles: components["schemas"]["ImportCycleResponse"][];
+            /** Resolved Cycles */
+            resolved_cycles: components["schemas"]["ImportCycleResponse"][];
+            /** Coupling Shifts */
+            coupling_shifts: components["schemas"]["CouplingShiftResponse"][];
+            /** Added Entry Points */
+            added_entry_points: components["schemas"]["EntryPointResponse"][];
+            /** Removed Entry Points */
+            removed_entry_points: components["schemas"]["EntryPointResponse"][];
+        };
         /** RevisionGraphResponse */
         RevisionGraphResponse: {
             /** Revision Id */
@@ -1138,6 +1237,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RevisionHealthResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_revision_diff_api_diff_get: {
+        parameters: {
+            query: {
+                /** @description Base indexed revision ID */
+                base: number;
+                /** @description Head indexed revision ID */
+                head: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevisionDiffResponse"];
                 };
             };
             /** @description Validation Error */

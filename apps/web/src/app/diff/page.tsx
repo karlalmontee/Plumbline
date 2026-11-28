@@ -1,12 +1,16 @@
-import { SectionShell } from "@/components/section-shell";
+import { Suspense } from "react";
+import { DiffWorkspace } from "@/components/diff-workspace";
 
 export default function DiffPage() {
   return (
-    <SectionShell
-      index="06 / Diff"
-      title="Revision Diff"
-      description="Compare two pinned commit SHAs of the same repository across added/removed modules, edges, cycles, and entry points."
-      statusNote="Revision diff comparison arrives in Milestone M9."
-    />
+    <Suspense
+      fallback={
+        <div className="rounded-lg border border-zinc-200 bg-white p-8 font-mono text-xs text-zinc-400">
+          Loading Revision Diff...
+        </div>
+      }
+    >
+      <DiffWorkspace />
+    </Suspense>
   );
 }

@@ -43,6 +43,10 @@ export type ImpactRequest = ApiSchemas["ImpactRequest"];
 export type ImpactResponse = ApiSchemas["ImpactResponse"];
 export type ImpactTierBucketResponse = ApiSchemas["ImpactTierBucketResponse"];
 export type ImpactItemResponse = ApiSchemas["ImpactItemResponse"];
+export type RevisionDiffResponse = ApiSchemas["RevisionDiffResponse"];
+export type EdgeDiffItemResponse = ApiSchemas["EdgeDiffItemResponse"];
+export type EdgeTypeDeltaResponse = ApiSchemas["EdgeTypeDeltaResponse"];
+export type CouplingShiftResponse = ApiSchemas["CouplingShiftResponse"];
 export type ErrorResponse = ApiSchemas["ErrorResponse"];
 
 export type GraphQueryParams =
@@ -336,6 +340,13 @@ export function createApiClient(options: ApiClientOptions = {}) {
       return request<ImpactResponse>(`/api/revisions/${revisionId}/impact`, {
         method: "POST",
         body: JSON.stringify(body),
+      });
+    },
+
+    getRevisionDiff(base: number, head: number): Promise<RevisionDiffResponse> {
+      const qs = buildQueryString({ base, head });
+      return request<RevisionDiffResponse>(`/api/diff${qs}`, {
+        method: "GET",
       });
     },
   };
