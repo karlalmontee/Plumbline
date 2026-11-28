@@ -13,11 +13,25 @@ def test_health_returns_ok_and_version() -> None:
     assert resp.json() == {"status": "ok", "version": __version__}
 
 
-def test_ready_with_no_checks_is_ready() -> None:
+def test_ready_default_checks_db_and_index() -> None:
     client = TestClient(create_app())
     resp = client.get("/ready")
     assert resp.status_code == 200
-    assert resp.json() == {"status": "ready", "checks": {}}
+    assert resp.json() == {"status": "ready", "checks": {"db": True, "index": True}}
+
+
+def test_ready_returns_503_when_db_connection_is_closed() -> None:
+    from plumbline.db.connection import apply_migrations, connect
+    from plumbline.db.store import Store
+
+    conn = connect(":memory:")
+    apply_migrations(conn)
+    store = Store(conn)
+    client = TestClient(create_app(store=store))
+    conn.close()
+    resp = client.get("/ready")
+    assert resp.status_code == 503
+    assert resp.json()["error"]["code"] == "not_ready"
 
 
 def test_ready_reports_passing_checks() -> None:

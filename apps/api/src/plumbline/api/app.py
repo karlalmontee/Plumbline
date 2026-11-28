@@ -41,6 +41,34 @@ class ReadyResponse(BaseModel):
     checks: dict[str, bool]
 
 
+def default_readiness_checks(store: Store) -> dict[str, ReadinessCheck]:
+    """Return built-in readiness checks for SQLite DB schema and lexical index availability."""
+    required_tables = {"repositories", "revisions", "files", "symbols", "edges", "chunks"}
+
+    def _check_db() -> bool:
+        row = store.conn.execute("SELECT 1").fetchone()
+        if row is None or int(row[0]) != 1:
+            return False
+        tables = {
+            str(r[0])
+            for r in store.conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            ).fetchall()
+        }
+        return required_tables.issubset(tables)
+
+    def _check_index() -> bool:
+        # Verify chunks/symbols tables are queryable and SQLite FTS5 is compiled in.
+        store.conn.execute("SELECT COUNT(*) FROM chunks").fetchone()
+        store.conn.execute("SELECT COUNT(*) FROM symbols").fetchone()
+        fts_row = store.conn.execute(
+            "SELECT 1 FROM pragma_compile_options WHERE compile_options LIKE 'ENABLE_FTS5%'"
+        ).fetchone()
+        return fts_row is not None
+
+    return {"db": _check_db, "index": _check_index}
+
+
 def create_app(
     readiness_checks: dict[str, ReadinessCheck] | None = None,
     *,
@@ -53,16 +81,17 @@ def create_app(
     """Build the API.
 
     ``readiness_checks`` maps a check name to a zero-argument callable. ``/ready`` returns 200 only
-    when every check passes. The DB and index checks are registered once those components exist
-    (spec section 13); until then the app is ready as soon as it starts.
+    when every check passes. When omitted, default ``db`` and ``index`` checks are registered.
     """
-    checks: dict[str, ReadinessCheck] = dict(readiness_checks or {})
     install_secret_log_filter()
 
     if store is None:
         conn = connect(":memory:")
         apply_migrations(conn)
         store = Store(conn)
+    checks: dict[str, ReadinessCheck] = (
+        dict(readiness_checks) if readiness_checks is not None else default_readiness_checks(store)
+    )
     indexer = indexing_service or IndexingService(store)
 
     app = FastAPI(
