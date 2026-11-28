@@ -29,3 +29,13 @@ repos:
       Self-contained Python CLI framework with decorator-driven command hierarchies,
       parameter types, and formatting utilities — fast to index offline and easy to
       verify citations by hand.
+
+  - name: ky
+    canonical_url: https://github.com/sindresorhus/ky
+    commit_sha: 93c02ac7817df1138e97e8971fe5165e30d68097
+    ref_label: "v1.8.0"
+    selected: true
+    rationale: >
+      Compact, idiomatic pure-TypeScript HTTP client (~21 source modules) with ES module
+      imports, class methods, error subclasses, retry/timeout utilities, and barrel exports —
+      ideal TypeScript benchmark for Plumbline's TS parser, call resolver, and retrieval eval.

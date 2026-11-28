@@ -1,0 +1,175 @@
+version: 1
+repo_name: ky
+canonical_url: https://github.com/sindresorhus/ky
+commit_sha: 93c02ac7817df1138e97e8971fe5165e30d68097
+description: >
+  10 benchmark questions for sindresorhus/ky @ v1.8.0 (6 dev, 4 test; 8 answerable,
+  2 unanswerable) for per-language TypeScript retrieval evaluation.
+
+questions:
+  # =========================================================================
+  # DEV SPLIT (6 questions: 5 answerable, 1 unanswerable)
+  # =========================================================================
+  - id: ky-dev-01
+    split: dev
+    answerable: true
+    category: core_lifecycle
+    question: "How does Ky.create instantiate a Ky request and decorate response convenience methods?"
+    expected_files:
+      - source/core/Ky.ts
+    expected_symbols:
+      - source.core.Ky.Ky.create
+    required_citation_spans:
+      - path: source/core/Ky.ts
+        start_line: 29
+        end_line: 121
+        symbol: source.core.Ky.Ky.create
+        needs_review: false
+    notes: "Verified against ky v1.8.0 source/core/Ky.ts."
+
+  - id: ky-dev-02
+    split: dev
+    answerable: true
+    category: retries
+    question: "How does Ky._calculateRetryDelay compute retry backoff delays?"
+    expected_files:
+      - source/core/Ky.ts
+    expected_symbols:
+      - source.core.Ky.Ky._calculateRetryDelay
+    required_citation_spans:
+      - path: source/core/Ky.ts
+        start_line: 226
+        end_line: 262
+        symbol: source.core.Ky.Ky._calculateRetryDelay
+        needs_review: false
+    notes: "Verified against ky v1.8.0 source/core/Ky.ts."
+
+  - id: ky-dev-03
+    split: dev
+    answerable: true
+    category: errors
+    question: "What fields does HTTPError attach when constructed from a failed HTTP response?"
+    expected_files:
+      - source/errors/HTTPError.ts
+    expected_symbols:
+      - source.errors.HTTPError.HTTPError
+      - source.errors.HTTPError.HTTPError.constructor
+    required_citation_spans:
+      - path: source/errors/HTTPError.ts
+        start_line: 5
+        end_line: 23
+        symbol: source.errors.HTTPError.HTTPError
+        needs_review: false
+    notes: "Verified against ky v1.8.0 source/errors/HTTPError.ts."
+
+  - id: ky-dev-04
+    split: dev
+    answerable: true
+    category: options_merging
+    question: "How do mergeHeaders and mergeHooks combine default options with per-request options?"
+    expected_files:
+      - source/utils/merge.ts
+    expected_symbols:
+      - source.utils.merge.mergeHeaders
+      - source.utils.merge.mergeHooks
+    required_citation_spans:
+      - path: source/utils/merge.ts
+        start_line: 15
+        end_line: 44
+        symbol: source.utils.merge.mergeHeaders
+        needs_review: false
+    notes: "Verified against ky v1.8.0 source/utils/merge.ts."
+
+  - id: ky-dev-05
+    split: dev
+    answerable: true
+    category: timeout
+    question: "How does the timeout utility abort a slow fetch request and throw TimeoutError?"
+    expected_files:
+      - source/utils/timeout.ts
+      - source/errors/TimeoutError.ts
+    expected_symbols:
+      - source.utils.timeout.timeout
+      - source.errors.TimeoutError.TimeoutError
+    required_citation_spans:
+      - path: source/utils/timeout.ts
+        start_line: 9
+        end_line: 32
+        symbol: source.utils.timeout.timeout
+        needs_review: false
+    notes: "Verified against ky v1.8.0 source/utils/timeout.ts."
+
+  - id: ky-dev-06
+    split: dev
+    answerable: false
+    category: unanswerable
+    question: "Where does ky implement a built-in GraphQL subscription WebSocket client?"
+    expected_files: []
+    expected_symbols: []
+    required_citation_spans: []
+    notes: "Negative control: ky is a Fetch HTTP client and has no GraphQL WebSocket client."
+
+  # =========================================================================
+  # TEST SPLIT (4 questions: 3 answerable, 1 unanswerable)
+  # =========================================================================
+  - id: ky-test-01
+    split: test
+    answerable: true
+    category: normalization
+    question: "How does normalizeRetryOptions normalize numeric and object retry configurations?"
+    expected_files:
+      - source/utils/normalize.ts
+    expected_symbols:
+      - source.utils.normalize.normalizeRetryOptions
+    required_citation_spans:
+      - path: source/utils/normalize.ts
+        start_line: 24
+        end_line: 44
+        symbol: source.utils.normalize.normalizeRetryOptions
+        needs_review: false
+    notes: "Verified against ky v1.8.0 source/utils/normalize.ts."
+
+  - id: ky-test-02
+    split: test
+    answerable: true
+    category: streaming
+    question: "How do streamRequest and streamResponse track upload and download progress?"
+    expected_files:
+      - source/utils/body.ts
+    expected_symbols:
+      - source.utils.body.streamRequest
+      - source.utils.body.streamResponse
+    required_citation_spans:
+      - path: source/utils/body.ts
+        start_line: 57
+        end_line: 154
+        symbol: source.utils.body.streamResponse
+        needs_review: false
+    notes: "Verified against ky v1.8.0 source/utils/body.ts."
+
+  - id: ky-test-03
+    split: test
+    answerable: true
+    category: entry_point
+    question: "How does createInstance in source/index.ts build a customized ky instance with extend?"
+    expected_files:
+      - source/index.ts
+    expected_symbols:
+      - source.createInstance
+    required_citation_spans:
+      - path: source/index.ts
+        start_line: 10
+        end_line: 31
+        symbol: source.createInstance
+        needs_review: false
+    notes: "Verified against ky v1.8.0 source/index.ts."
+
+  - id: ky-test-04
+    split: test
+    answerable: false
+    category: unanswerable
+    question: "How does ky persist cookies into an SQLite cookie jar on disk?"
+    expected_files: []
+    expected_symbols: []
+    required_citation_spans: []
+    notes: "Negative control: ky does not implement an SQLite cookie jar."

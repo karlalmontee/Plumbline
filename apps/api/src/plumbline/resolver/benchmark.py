@@ -12,7 +12,13 @@ import yaml
 
 from plumbline.db.models import EdgeType, ResolutionMethod
 from plumbline.ingest.scanner import ScanLimits, scan_snapshot
-from plumbline.parser import ParseResult, PythonTreeSitterParser
+from plumbline.parser import (
+    JavaScriptTreeSitterParser,
+    ParseResult,
+    ParserRegistry,
+    PythonTreeSitterParser,
+    TypeScriptTreeSitterParser,
+)
 from plumbline.resolver import CallResolver, ResolvedEdge
 
 ALL_METHODS: tuple[str, ...] = tuple(m.value for m in ResolutionMethod)
@@ -152,15 +158,21 @@ def run_resolution_benchmark(
     fixture_rel, sites = load_labels(labels_path)
     fixture_dir = (repo_root / fixture_rel).resolve()
 
-    parser = PythonTreeSitterParser()
+    registry = ParserRegistry(
+        [
+            PythonTreeSitterParser(),
+            TypeScriptTreeSitterParser(),
+            JavaScriptTreeSitterParser(),
+        ]
+    )
     scan_report = scan_snapshot(fixture_dir, ScanLimits())
-    parse_results: list[ParseResult] = [
-        parser.parse(af.path, (fixture_dir / af.path).read_bytes())
-        for af in scan_report.allowed
-        if af.language == "python"
-    ]
+    parse_results: list[ParseResult] = []
+    for af in scan_report.allowed:
+        lang_parser = registry.get(af.language) if af.language is not None else None
+        if lang_parser is not None:
+            parse_results.append(lang_parser.parse(af.path, (fixture_dir / af.path).read_bytes()))
     by_path = {res.path: res for res in parse_results}
-    resolver = CallResolver(parse_results)
+    resolver = CallResolver(parse_results, snapshot_root=fixture_dir)
 
     # Resolve each extracted call individually so multiple calls on the same line
     # are matched cleanly by (path, line, caller, callee_expr).
