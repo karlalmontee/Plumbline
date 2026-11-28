@@ -8,6 +8,13 @@ from plumbline.graph.builder import (
     build_history_graph,
     build_revision_graph,
 )
+from plumbline.graph.diff import (
+    CouplingShift,
+    EdgeDiffItem,
+    EdgeTypeDelta,
+    RevisionDiff,
+    compute_revision_diff,
+)
 from plumbline.graph.health import (
     ArchitectureHealth,
     EntryPoint,
@@ -64,6 +71,9 @@ __all__ = [
     "ArchitectureHealth",
     "CoChangeEdge",
     "CommitRecord",
+    "CouplingShift",
+    "EdgeDiffItem",
+    "EdgeTypeDelta",
     "EntryPoint",
     "EntryPointKind",
     "FileChurn",
@@ -83,6 +93,7 @@ __all__ = [
     "ModuleOwnership",
     "ModuleSummary",
     "PackageCoupling",
+    "RevisionDiff",
     "RevisionGraph",
     "RevisionOverview",
     "StabilityViolation",
@@ -94,6 +105,7 @@ __all__ = [
     "build_revision_overview",
     "compute_architecture_health",
     "compute_history_signals",
+    "compute_revision_diff",
     "detect_entry_points",
     "parse_name_only_log",
     "persist_history_edges",

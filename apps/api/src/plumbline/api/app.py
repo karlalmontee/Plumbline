@@ -18,6 +18,7 @@ from plumbline.api.errors import ErrorCode, ErrorResponse, error_response, insta
 from plumbline.api.rate_limit import InMemoryRateLimiter
 from plumbline.api.request_id import RequestIDMiddleware
 from plumbline.api.routes_ask import build_ask_router
+from plumbline.api.routes_diff import build_diff_router
 from plumbline.api.routes_graph import build_graph_router
 from plumbline.api.routes_impact import build_impact_router
 from plumbline.api.routes_ingest import build_ingest_router
@@ -84,6 +85,7 @@ def create_app(
     install_error_handlers(app)
     app.include_router(build_ingest_router(store, indexer))
     app.include_router(build_graph_router(store))
+    app.include_router(build_diff_router(store))
     app.include_router(build_impact_router(store))
     app.include_router(
         build_ask_router(

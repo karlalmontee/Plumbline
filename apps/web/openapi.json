@@ -360,6 +360,73 @@
         }
       }
     },
+    "/api/diff": {
+      "get": {
+        "tags": [
+          "diff"
+        ],
+        "summary": "Get Revision Diff",
+        "operationId": "get_revision_diff_api_diff_get",
+        "parameters": [
+          {
+            "name": "base",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Base indexed revision ID",
+              "title": "Base"
+            },
+            "description": "Base indexed revision ID"
+          },
+          {
+            "name": "head",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Head indexed revision ID",
+              "title": "Head"
+            },
+            "description": "Head indexed revision ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionDiffResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/revisions/{revision_id}/impact": {
       "post": {
         "tags": [
@@ -797,6 +864,105 @@
         "title": "ClaimKind",
         "description": "Epistemic status assigned by the model before deterministic verification."
       },
+      "CouplingShiftResponse": {
+        "properties": {
+          "module_name": {
+            "type": "string",
+            "title": "Module Name"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "base_fan_in": {
+            "type": "integer",
+            "title": "Base Fan In"
+          },
+          "head_fan_in": {
+            "type": "integer",
+            "title": "Head Fan In"
+          },
+          "delta_fan_in": {
+            "type": "integer",
+            "title": "Delta Fan In"
+          },
+          "base_fan_out": {
+            "type": "integer",
+            "title": "Base Fan Out"
+          },
+          "head_fan_out": {
+            "type": "integer",
+            "title": "Head Fan Out"
+          },
+          "delta_fan_out": {
+            "type": "integer",
+            "title": "Delta Fan Out"
+          },
+          "base_instability": {
+            "type": "number",
+            "title": "Base Instability"
+          },
+          "head_instability": {
+            "type": "number",
+            "title": "Head Instability"
+          },
+          "delta_instability": {
+            "type": "number",
+            "title": "Delta Instability"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "module_name",
+          "path",
+          "base_fan_in",
+          "head_fan_in",
+          "delta_fan_in",
+          "base_fan_out",
+          "head_fan_out",
+          "delta_fan_out",
+          "base_instability",
+          "head_instability",
+          "delta_instability"
+        ],
+        "title": "CouplingShiftResponse"
+      },
+      "EdgeDiffItemResponse": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "edge_type": {
+            "type": "string",
+            "title": "Edge Type"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "target",
+          "edge_type"
+        ],
+        "title": "EdgeDiffItemResponse"
+      },
       "EdgeOrigin": {
         "type": "string",
         "enum": [
@@ -819,6 +985,35 @@
           "CO_CHANGES_WITH"
         ],
         "title": "EdgeType"
+      },
+      "EdgeTypeDeltaResponse": {
+        "properties": {
+          "edge_type": {
+            "type": "string",
+            "title": "Edge Type"
+          },
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "removed": {
+            "type": "integer",
+            "title": "Removed"
+          },
+          "net": {
+            "type": "integer",
+            "title": "Net"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "edge_type",
+          "added",
+          "removed",
+          "net"
+        ],
+        "title": "EdgeTypeDeltaResponse"
       },
       "EntryPointResponse": {
         "properties": {
@@ -1968,6 +2163,125 @@
           "textual"
         ],
         "title": "ResolutionMethod"
+      },
+      "RevisionDiffResponse": {
+        "properties": {
+          "base_revision_id": {
+            "type": "integer",
+            "title": "Base Revision Id"
+          },
+          "head_revision_id": {
+            "type": "integer",
+            "title": "Head Revision Id"
+          },
+          "base_commit_sha": {
+            "type": "string",
+            "title": "Base Commit Sha"
+          },
+          "head_commit_sha": {
+            "type": "string",
+            "title": "Head Commit Sha"
+          },
+          "added_modules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Added Modules"
+          },
+          "removed_modules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Removed Modules"
+          },
+          "added_edge_count": {
+            "type": "integer",
+            "title": "Added Edge Count"
+          },
+          "removed_edge_count": {
+            "type": "integer",
+            "title": "Removed Edge Count"
+          },
+          "added_edges": {
+            "items": {
+              "$ref": "#/components/schemas/EdgeDiffItemResponse"
+            },
+            "type": "array",
+            "title": "Added Edges"
+          },
+          "removed_edges": {
+            "items": {
+              "$ref": "#/components/schemas/EdgeDiffItemResponse"
+            },
+            "type": "array",
+            "title": "Removed Edges"
+          },
+          "edge_deltas_by_type": {
+            "items": {
+              "$ref": "#/components/schemas/EdgeTypeDeltaResponse"
+            },
+            "type": "array",
+            "title": "Edge Deltas By Type"
+          },
+          "new_cycles": {
+            "items": {
+              "$ref": "#/components/schemas/ImportCycleResponse"
+            },
+            "type": "array",
+            "title": "New Cycles"
+          },
+          "resolved_cycles": {
+            "items": {
+              "$ref": "#/components/schemas/ImportCycleResponse"
+            },
+            "type": "array",
+            "title": "Resolved Cycles"
+          },
+          "coupling_shifts": {
+            "items": {
+              "$ref": "#/components/schemas/CouplingShiftResponse"
+            },
+            "type": "array",
+            "title": "Coupling Shifts"
+          },
+          "added_entry_points": {
+            "items": {
+              "$ref": "#/components/schemas/EntryPointResponse"
+            },
+            "type": "array",
+            "title": "Added Entry Points"
+          },
+          "removed_entry_points": {
+            "items": {
+              "$ref": "#/components/schemas/EntryPointResponse"
+            },
+            "type": "array",
+            "title": "Removed Entry Points"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "base_revision_id",
+          "head_revision_id",
+          "base_commit_sha",
+          "head_commit_sha",
+          "added_modules",
+          "removed_modules",
+          "added_edge_count",
+          "removed_edge_count",
+          "added_edges",
+          "removed_edges",
+          "edge_deltas_by_type",
+          "new_cycles",
+          "resolved_cycles",
+          "coupling_shifts",
+          "added_entry_points",
+          "removed_entry_points"
+        ],
+        "title": "RevisionDiffResponse"
       },
       "RevisionGraphResponse": {
         "properties": {
