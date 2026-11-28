@@ -1,0 +1,136 @@
+fixture_root: fixtures/ts_basic
+description: >
+  Hand-labelled TypeScript/JavaScript call sites across fixtures/ts_basic covering
+  local_scope, import_map, module_attr, reexport, self_method, inheritance, textual
+  fallback, and stdlib/external negative cases.
+
+call_sites:
+  - id: ts01
+    path: src/shared/format.ts
+    line: 7
+    caller: src.shared.format.formatLabel
+    callee_expr: normalizeName
+    expected_target: src.shared.format.normalizeName
+    expected_edge_type: CALLS
+    expected_method: local_scope
+    notes: Same-file function call in TypeScript
+
+  - id: ts02
+    path: src/auth/service.ts
+    line: 28
+    caller: src.auth.service.bootDefaultService
+    callee_expr: AuthService.createDefault
+    expected_target: src.auth.service.AuthService.createDefault
+    expected_edge_type: CALLS
+    expected_method: local_scope
+    notes: Static method call on same-file class
+
+  - id: ts03
+    path: src/auth/service.ts
+    line: 17
+    caller: src.auth.service.AuthService.login
+    callee_expr: isValidToken
+    expected_target: src.auth.helpers.isValidToken
+    expected_edge_type: CALLS
+    expected_method: import_map
+    notes: Relative import from JavaScript module ./helpers
+
+  - id: ts04
+    path: src/auth/service.ts
+    line: 23
+    caller: src.auth.service.AuthService.login
+    callee_expr: formatLabel
+    expected_target: src.shared.format.formatLabel
+    expected_edge_type: CALLS
+    expected_method: import_map
+    notes: Default import via tsconfig path alias @shared/format
+
+  - id: ts05
+    path: src/app.tsx
+    line: 6
+    caller: src.app.LoginView
+    callee_expr: AuthService
+    expected_target: src.auth.service.AuthService
+    expected_edge_type: CALLS
+    expected_method: import_map
+    notes: Constructor call via tsconfig path alias @/auth/service
+
+  - id: ts06
+    path: src/auth/service.ts
+    line: 13
+    caller: src.auth.service.AuthService.formatAudit
+    callee_expr: fmt.normalizeName
+    expected_target: src.shared.format.normalizeName
+    expected_edge_type: CALLS
+    expected_method: module_attr
+    notes: Namespace import call (import * as fmt from "@shared/format")
+
+  - id: ts07
+    path: src/auth/service.ts
+    line: 20
+    caller: src.auth.service.AuthService.login
+    callee_expr: normalizeName
+    expected_target: src.shared.format.normalizeName
+    expected_edge_type: CALLS
+    expected_method: reexport
+    notes: Named re-export through @shared barrel (src/shared/index.ts)
+
+  - id: ts08
+    path: src/app.tsx
+    line: 7
+    caller: src.app.LoginView
+    callee_expr: cleanName
+    expected_target: src.shared.format.normalizeName
+    expected_edge_type: CALLS
+    expected_method: reexport
+    notes: Aliased re-export through @shared barrel
+
+  - id: ts09
+    path: src/auth/service.ts
+    line: 21
+    caller: src.auth.service.AuthService.login
+    callee_expr: this.formatAudit
+    expected_target: src.auth.service.AuthService.formatAudit
+    expected_edge_type: CALLS
+    expected_method: self_method
+    notes: Own class method call via this
+
+  - id: ts10
+    path: src/auth/service.ts
+    line: 13
+    caller: src.auth.service.AuthService.formatAudit
+    callee_expr: super.describe
+    expected_target: src.shared.types.BaseEntity.describe
+    expected_edge_type: CALLS
+    expected_method: inheritance
+    notes: Inherited base class method call via super
+
+  - id: ts11
+    path: src/app.tsx
+    line: 7
+    caller: src.app.LoginView
+    callee_expr: svc.describe
+    expected_target: src.shared.types.BaseEntity.describe
+    expected_edge_type: REFERENCES
+    expected_method: textual
+    notes: Untyped local variable method call falls back to REFERENCES, never CALLS
+
+  - id: ts12
+    path: src/auth/service.ts
+    line: 22
+    caller: src.auth.service.AuthService.login
+    callee_expr: console.log
+    expected_target: null
+    expected_edge_type: null
+    expected_method: null
+    notes: JS runtime builtin must remain unresolved (no repo edge)
+
+  - id: ts13
+    path: src/shared/format.ts
+    line: 3
+    caller: src.shared.format.normalizeName
+    callee_expr: raw.trim
+    expected_target: null
+    expected_edge_type: null
+    expected_method: null
+    notes: JS String prototype builtin must remain unresolved

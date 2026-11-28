@@ -18,10 +18,12 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 from plumbline.db.models import EdgeOrigin, EdgeType, ResolutionMethod, SymbolKind
 from plumbline.parser.base import ParsedCall, ParsedSymbol, ParseResult
 from plumbline.parser.imports import ModuleResolver
+from plumbline.parser.ts_imports import TypeScriptImportResolver
 
 CONFIDENCE_LOCAL_SCOPE = 0.95
 CONFIDENCE_IMPORT_MAP = 0.90
@@ -95,6 +97,53 @@ _IGNORED_TEXTUAL_NAMES: frozenset[str] = frozenset(
         "upper",
         "values",
         "zip",
+        # Common JS/TS builtins & standard library methods
+        "add",
+        "assign",
+        "catch",
+        "ceil",
+        "clearTimeout",
+        "concat",
+        "delete",
+        "endsWith",
+        "entries",
+        "error",
+        "every",
+        "fetch",
+        "finally",
+        "find",
+        "flat",
+        "flatMap",
+        "floor",
+        "forEach",
+        "from",
+        "has",
+        "hasOwnProperty",
+        "includes",
+        "indexOf",
+        "isArray",
+        "log",
+        "now",
+        "parse",
+        "push",
+        "reduce",
+        "reject",
+        "resolve",
+        "setTimeout",
+        "shift",
+        "slice",
+        "some",
+        "splice",
+        "startsWith",
+        "stringify",
+        "then",
+        "toLowerCase",
+        "toString",
+        "toUpperCase",
+        "trim",
+        "unshift",
+        "valueOf",
+        "warn",
     }
 )
 
@@ -126,12 +175,24 @@ class ResolvedEdge:
 
 
 class CallResolver:
-    """Resolves extracted Python call sites into provenance-tagged ``ResolvedEdge`` records."""
+    """Resolves Python & TS/JS call sites into provenance-tagged ``ResolvedEdge`` records."""
 
-    def __init__(self, results: Sequence[ParseResult]) -> None:
+    def __init__(
+        self,
+        results: Sequence[ParseResult],
+        *,
+        snapshot_root: Path | None = None,
+    ) -> None:
         self._results: tuple[ParseResult, ...] = tuple(results)
         self._by_module: dict[str, ParseResult] = {r.module_name: r for r in results}
-        self._module_resolver = ModuleResolver(results)
+        py_results = [r for r in results if r.language == "python"]
+        ts_results = [r for r in results if r.language in ("typescript", "javascript")]
+        self._module_resolver = ModuleResolver(py_results)
+        self._ts_resolver = (
+            TypeScriptImportResolver(ts_results, snapshot_root=snapshot_root)
+            if ts_results
+            else None
+        )
 
         self._symbols_by_qname: dict[str, ParsedSymbol] = {}
         self._children_by_parent: dict[str, dict[str, ParsedSymbol]] = defaultdict(dict)
@@ -153,7 +214,12 @@ class CallResolver:
         for res in results:
             sym_map: dict[str, tuple[str, bool]] = {}
             mod_map: dict[str, str] = {}
-            for resolved in self._module_resolver.resolve_file(res):
+            resolved_list = (
+                self._ts_resolver.resolve_file(res)
+                if res.language in ("typescript", "javascript") and self._ts_resolver is not None
+                else self._module_resolver.resolve_file(res)
+            )
+            for resolved in resolved_list:
                 if resolved.is_external:
                     continue
                 raw = resolved.raw
@@ -168,12 +234,25 @@ class CallResolver:
                             mod_map.setdefault(top, top)
                 elif raw.kind == "from":
                     if raw.name == "*" and resolved.target_module:
-                        for exp_name, (_exp_path, exp_sym) in self._module_resolver.get_exports(
-                            resolved.target_module
-                        ).items():
-                            if exp_sym is not None:
-                                is_reexp = not exp_sym.startswith(f"{resolved.target_module}.")
-                                sym_map.setdefault(exp_name, (exp_sym, is_reexp))
+                        if (
+                            res.language in ("typescript", "javascript")
+                            and self._ts_resolver is not None
+                            and resolved.target_path is not None
+                        ):
+                            for exp_name, (
+                                _exp_path,
+                                exp_sym,
+                                is_reexp,
+                            ) in self._ts_resolver.get_exports(resolved.target_path).items():
+                                if exp_sym is not None:
+                                    sym_map.setdefault(exp_name, (exp_sym, is_reexp))
+                        else:
+                            for exp_name, (_exp_path, exp_sym) in self._module_resolver.get_exports(
+                                resolved.target_module
+                            ).items():
+                                if exp_sym is not None:
+                                    is_reexp = not exp_sym.startswith(f"{resolved.target_module}.")
+                                    sym_map.setdefault(exp_name, (exp_sym, is_reexp))
                     elif resolved.target_symbol is not None:
                         sym_map[raw.local_name] = (resolved.target_symbol, resolved.is_reexport)
                     elif resolved.target_module is not None:
@@ -375,8 +454,8 @@ class CallResolver:
             return None
         attr = call.callee_name
 
-        # 0. `self.method()` / `cls.method()` and `super().method()` inside a class.
-        if receiver in ("self", "cls"):
+        # 0. `self`/`cls`/`this` method calls and `super()`/`super` inherited calls.
+        if receiver in ("self", "cls", "this"):
             cls_sym = self._enclosing_class(call.enclosing_symbol)
             if cls_sym is not None:
                 own_method = self._children_by_parent.get(cls_sym.qualified_name, {}).get(attr)
@@ -397,7 +476,7 @@ class CallResolver:
                         ResolutionMethod.INHERITANCE,
                         CONFIDENCE_INHERITANCE,
                     )
-        elif receiver == "super()" or receiver.startswith("super("):
+        elif receiver in ("super", "super()") or receiver.startswith("super("):
             cls_sym = self._enclosing_class(call.enclosing_symbol)
             if cls_sym is not None:
                 inherited = self._lookup_inherited_method(cls_sym.qualified_name, attr)
@@ -410,7 +489,7 @@ class CallResolver:
                         CONFIDENCE_INHERITANCE,
                     )
 
-        # 1. Module attribute call (`m.fn()`, `pkg.mod.fn()`).
+        # 1. Module attribute call (`m.fn()`, `pkg.mod.fn()`, TS namespace `ns.fn()`).
         target_mod = self._module_bindings.get(source.module_name, {}).get(receiver)
         if target_mod is not None:
             direct = self._children_by_parent.get(target_mod, {}).get(attr)
@@ -422,18 +501,33 @@ class CallResolver:
                     ResolutionMethod.MODULE_ATTR,
                     CONFIDENCE_MODULE_ATTR,
                 )
-            # Check package re-exports (`import pkg; pkg.reexported_fn()`).
-            exports = self._module_resolver.get_exports(target_mod)
-            if attr in exports:
-                _exp_path, exp_sym = exports[attr]
-                if exp_sym is not None and exp_sym in self._symbols_by_qname:
-                    return self._make_call_edge(
-                        source,
-                        call,
-                        exp_sym,
-                        ResolutionMethod.REEXPORT,
-                        CONFIDENCE_REEXPORT,
-                    )
+            # Check package/barrel re-exports (`pkg.reexported_fn()` or `import * as ns`).
+            if (
+                source.language in ("typescript", "javascript")
+                and self._ts_resolver is not None
+                and target_mod in self._by_module
+            ):
+                ts_exports = self._ts_resolver.get_exports(self._by_module[target_mod].path)
+                if attr in ts_exports:
+                    _exp_path, exp_sym, is_reexp = ts_exports[attr]
+                    if exp_sym is not None and exp_sym in self._symbols_by_qname:
+                        method = (
+                            ResolutionMethod.REEXPORT if is_reexp else ResolutionMethod.MODULE_ATTR
+                        )
+                        conf = CONFIDENCE_REEXPORT if is_reexp else CONFIDENCE_MODULE_ATTR
+                        return self._make_call_edge(source, call, exp_sym, method, conf)
+            else:
+                exports = self._module_resolver.get_exports(target_mod)
+                if attr in exports:
+                    _exp_path, exp_sym = exports[attr]
+                    if exp_sym is not None and exp_sym in self._symbols_by_qname:
+                        return self._make_call_edge(
+                            source,
+                            call,
+                            exp_sym,
+                            ResolutionMethod.REEXPORT,
+                            CONFIDENCE_REEXPORT,
+                        )
 
         # 2. Static/class method call on a class visible in local scope or imports (`Cls.create()`).
         local_cls = self._children_by_parent.get(source.module_name, {}).get(receiver)

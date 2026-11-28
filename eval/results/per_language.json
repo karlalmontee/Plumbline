@@ -1,0 +1,89 @@
+{
+  "python": {
+    "resolution": {
+      "labels_path": "eval/resolution/labels.yaml",
+      "total_sites": 42,
+      "tp": 38,
+      "fp": 2,
+      "fn": 2,
+      "tn": 2,
+      "precision": 0.95,
+      "recall": 0.95
+    },
+    "retrieval_dev": {
+      "repo": "pallets/flask",
+      "commit_sha": "ab8149664182b662453a563161aa89013c806dc9",
+      "query_count": 8,
+      "chunk_count": 2136,
+      "lexical": {
+        "recall_at_5": 0.875,
+        "recall_at_10": 1.0,
+        "mrr": 0.6823
+      },
+      "hybrid_graph": {
+        "recall_at_5": 0.875,
+        "recall_at_10": 0.875,
+        "mrr": 0.875
+      },
+      "hybrid_graph_symbol": {
+        "recall_at_5": 0.0,
+        "recall_at_10": 0.0,
+        "mrr": 0.0
+      }
+    }
+  },
+  "typescript": {
+    "resolution": {
+      "labels_path": "eval/resolution/ts_labels.yaml",
+      "total_sites": 13,
+      "tp": 11,
+      "fp": 0,
+      "fn": 0,
+      "tn": 2,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "retrieval_dev": {
+      "repo": "sindresorhus/ky",
+      "commit_sha": "93c02ac7817df1138e97e8971fe5165e30d68097",
+      "query_count": 5,
+      "chunk_count": 93,
+      "lexical": {
+        "recall_at_5": 1.0,
+        "recall_at_10": 1.0,
+        "mrr": 0.6667
+      },
+      "hybrid_graph": {
+        "recall_at_5": 1.0,
+        "recall_at_10": 1.0,
+        "mrr": 1.0
+      },
+      "hybrid_graph_symbol": {
+        "recall_at_5": 0.9,
+        "recall_at_10": 0.9,
+        "mrr": 0.8667
+      }
+    },
+    "retrieval_test": {
+      "repo": "sindresorhus/ky",
+      "commit_sha": "93c02ac7817df1138e97e8971fe5165e30d68097",
+      "query_count": 3,
+      "hybrid_graph": {
+        "recall_at_5": 1.0,
+        "recall_at_10": 1.0,
+        "mrr": 0.8333
+      },
+      "hybrid_graph_symbol": {
+        "recall_at_5": 1.0,
+        "recall_at_10": 1.0,
+        "mrr": 0.8333
+      }
+    }
+  },
+  "typescript_limitations": [
+    "No full TypeScript type-checker (tsc) integration: method calls on untyped local variables or function parameters fall back to heuristic REFERENCES rather than CALLS.",
+    "Dynamic import(), CommonJS require(), and tsconfig.json extends chains are not resolved yet.",
+    "Type-only declarations (interface, type aliases, enums) and JSX component render edges (<Component />) are not emitted as graph call edges.",
+    "TS resolution benchmark sample size is N=13 fixture call sites; retrieval benchmark is N=5 dev / N=3 test answerable questions on sindresorhus/ky."
+  ]
+}

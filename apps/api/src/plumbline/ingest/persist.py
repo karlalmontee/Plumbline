@@ -113,7 +113,7 @@ def collect_revision_edges(
             )
 
     # 3. EXTENDS, CALLS, and REFERENCES edges from the call resolver.
-    call_resolver = CallResolver(results)
+    call_resolver = CallResolver(results, snapshot_root=snapshot_root)
     extends_edges = call_resolver.resolve_extends()
     call_edges = call_resolver.resolve_all()
     edges.extend(extends_edges)

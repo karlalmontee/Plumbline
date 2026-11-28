@@ -13,6 +13,7 @@ from tree_sitter import Language, Node, Parser
 
 from plumbline.db.models import ParseStatus, SymbolKind
 from plumbline.parser.base import (
+    ParsedCall,
     ParsedExport,
     ParsedImport,
     ParsedSymbol,
@@ -148,6 +149,71 @@ def _extract_class_bases(source: bytes, class_node: Node) -> tuple[str, ...]:
     return tuple(bases)
 
 
+def _collect_ts_calls(
+    node: Node,
+    source: bytes,
+    enclosing_symbol: str,
+    calls_out: list[ParsedCall],
+) -> None:
+    """Recursively collect call_expression and new_expression sites inside a TS/JS node."""
+    # Do not descend into nested class or function declarations that have their own symbol scope
+    nested_scope_types = {
+        "function_declaration",
+        "generator_function_declaration",
+        "class_declaration",
+        "abstract_class_declaration",
+        "method_definition",
+    }
+    stack: list[Node] = list(reversed(node.children))
+    while stack:
+        cur = stack.pop()
+        ctype = cur.type
+        if ctype in nested_scope_types:
+            continue
+
+        if ctype in ("call_expression", "new_expression"):
+            target_node = (
+                cur.child_by_field_name("function")
+                if ctype == "call_expression"
+                else cur.child_by_field_name("constructor")
+            )
+            if target_node is not None:
+                start_line = cur.start_point.row + 1
+                end_line = cur.end_point.row + 1
+                if target_node.type == "identifier":
+                    name = _node_text(source, target_node).strip()
+                    if name:
+                        calls_out.append(
+                            ParsedCall(
+                                callee_expr=name,
+                                callee_name=name,
+                                receiver=None,
+                                enclosing_symbol=enclosing_symbol,
+                                start_line=start_line,
+                                end_line=end_line,
+                            )
+                        )
+                elif target_node.type == "member_expression":
+                    obj_node = target_node.child_by_field_name("object")
+                    prop_node = target_node.child_by_field_name("property")
+                    receiver = _node_text(source, obj_node).strip()
+                    attr_name = _node_text(source, prop_node).strip()
+                    if receiver and attr_name:
+                        calls_out.append(
+                            ParsedCall(
+                                callee_expr=f"{receiver}.{attr_name}",
+                                callee_name=attr_name,
+                                receiver=receiver,
+                                enclosing_symbol=enclosing_symbol,
+                                start_line=start_line,
+                                end_line=end_line,
+                            )
+                        )
+
+        if cur.children:
+            stack.extend(reversed(cur.children))
+
+
 class _ECMAScriptTreeSitterParser:
     """Shared Tree-sitter parser for TypeScript, TSX, JavaScript, and JSX."""
 
@@ -190,8 +256,9 @@ class _ECMAScriptTreeSitterParser:
         ]
         imports: list[ParsedImport] = []
         exports: list[ParsedExport] = []
+        calls: list[ParsedCall] = []
 
-        self._walk_top_level(root, source, mod_name, symbols, imports, exports)
+        self._walk_top_level(root, source, mod_name, symbols, imports, exports, calls)
 
         error_count = _count_syntax_errors(root) if root.has_error else 0
         has_errors = error_count > 0
@@ -209,6 +276,7 @@ class _ECMAScriptTreeSitterParser:
             symbols=tuple(symbols),
             imports=tuple(imports),
             exports=tuple(exports),
+            calls=tuple(calls),
             has_errors=has_errors,
             parse_status=status,
             line_count=line_count,
@@ -223,19 +291,24 @@ class _ECMAScriptTreeSitterParser:
         symbols: list[ParsedSymbol],
         imports: list[ParsedImport],
         exports: list[ParsedExport],
+        calls: list[ParsedCall],
     ) -> None:
         for child in root.children:
             ctype = child.type
             if ctype == "import_statement":
                 self._extract_import(child, source, imports)
             elif ctype == "export_statement":
-                self._extract_export(child, source, mod_name, symbols, imports, exports)
+                self._extract_export(child, source, mod_name, symbols, imports, exports, calls)
             elif ctype in ("function_declaration", "generator_function_declaration"):
-                self._extract_function(child, source, mod_name, symbols, doc_node=child)
+                self._extract_function(child, source, mod_name, symbols, calls, doc_node=child)
             elif ctype in ("class_declaration", "abstract_class_declaration"):
-                self._extract_class(child, source, mod_name, symbols, doc_node=child)
+                self._extract_class(child, source, mod_name, symbols, calls, doc_node=child)
             elif ctype in ("lexical_declaration", "variable_declaration"):
-                self._extract_variable_functions(child, source, mod_name, symbols, doc_node=child)
+                self._extract_variable_functions(
+                    child, source, mod_name, symbols, calls, doc_node=child
+                )
+            else:
+                _collect_ts_calls(child, source, mod_name, calls)
 
     def _extract_import(
         self,
@@ -327,6 +400,7 @@ class _ECMAScriptTreeSitterParser:
         symbols: list[ParsedSymbol],
         imports: list[ParsedImport],
         exports: list[ParsedExport],
+        calls: list[ParsedCall],
     ) -> None:
         start_line = node.start_point.row + 1
         end_line = node.end_point.row + 1
@@ -425,11 +499,13 @@ class _ECMAScriptTreeSitterParser:
         if decl is not None:
             before = len(symbols)
             if decl.type in ("function_declaration", "generator_function_declaration"):
-                self._extract_function(decl, source, mod_name, symbols, doc_node=node)
+                self._extract_function(decl, source, mod_name, symbols, calls, doc_node=node)
             elif decl.type in ("class_declaration", "abstract_class_declaration"):
-                self._extract_class(decl, source, mod_name, symbols, doc_node=node)
+                self._extract_class(decl, source, mod_name, symbols, calls, doc_node=node)
             elif decl.type in ("lexical_declaration", "variable_declaration"):
-                self._extract_variable_functions(decl, source, mod_name, symbols, doc_node=node)
+                self._extract_variable_functions(
+                    decl, source, mod_name, symbols, calls, doc_node=node
+                )
 
             for sym in symbols[before:]:
                 if sym.parent_qualified_name == mod_name:
@@ -469,6 +545,7 @@ class _ECMAScriptTreeSitterParser:
         source: bytes,
         mod_name: str,
         symbols: list[ParsedSymbol],
+        calls: list[ParsedCall],
         *,
         doc_node: Node,
     ) -> None:
@@ -476,10 +553,11 @@ class _ECMAScriptTreeSitterParser:
         name = _node_text(source, name_node).strip()
         if not name:
             return
+        qname = f"{mod_name}.{name}"
         symbols.append(
             ParsedSymbol(
                 name=name,
-                qualified_name=f"{mod_name}.{name}",
+                qualified_name=qname,
                 kind=SymbolKind.FUNCTION,
                 start_line=node.start_point.row + 1,
                 end_line=node.end_point.row + 1,
@@ -490,6 +568,9 @@ class _ECMAScriptTreeSitterParser:
                 branch_count=_count_branches(node),
             )
         )
+        body = node.child_by_field_name("body")
+        if body is not None:
+            _collect_ts_calls(body, source, qname, calls)
 
     def _extract_variable_functions(
         self,
@@ -497,6 +578,7 @@ class _ECMAScriptTreeSitterParser:
         source: bytes,
         mod_name: str,
         symbols: list[ParsedSymbol],
+        calls: list[ParsedCall],
         *,
         doc_node: Node,
     ) -> None:
@@ -508,14 +590,16 @@ class _ECMAScriptTreeSitterParser:
             if name_node is None or value_node is None:
                 continue
             if value_node.type not in ("arrow_function", "function_expression", "function"):
+                _collect_ts_calls(value_node, source, mod_name, calls)
                 continue
             name = _node_text(source, name_node).strip()
             if not name:
                 continue
+            qname = f"{mod_name}.{name}"
             symbols.append(
                 ParsedSymbol(
                     name=name,
-                    qualified_name=f"{mod_name}.{name}",
+                    qualified_name=qname,
                     kind=SymbolKind.FUNCTION,
                     start_line=decl.start_point.row + 1,
                     end_line=decl.end_point.row + 1,
@@ -526,6 +610,9 @@ class _ECMAScriptTreeSitterParser:
                     branch_count=_count_branches(value_node),
                 )
             )
+            body = value_node.child_by_field_name("body")
+            if body is not None:
+                _collect_ts_calls(body, source, qname, calls)
 
     def _extract_class(
         self,
@@ -533,6 +620,7 @@ class _ECMAScriptTreeSitterParser:
         source: bytes,
         mod_name: str,
         symbols: list[ParsedSymbol],
+        calls: list[ParsedCall],
         *,
         doc_node: Node,
     ) -> None:
@@ -564,10 +652,11 @@ class _ECMAScriptTreeSitterParser:
                 mname = _node_text(source, mname_node).strip()
                 if not mname:
                     continue
+                mqname = f"{class_qname}.{mname}"
                 symbols.append(
                     ParsedSymbol(
                         name=mname,
-                        qualified_name=f"{class_qname}.{mname}",
+                        qualified_name=mqname,
                         kind=SymbolKind.METHOD,
                         start_line=member.start_point.row + 1,
                         end_line=member.end_point.row + 1,
@@ -578,6 +667,9 @@ class _ECMAScriptTreeSitterParser:
                         branch_count=_count_branches(member),
                     )
                 )
+                mbody = member.child_by_field_name("body")
+                if mbody is not None:
+                    _collect_ts_calls(mbody, source, mqname, calls)
 
 
 class TypeScriptTreeSitterParser(_ECMAScriptTreeSitterParser):

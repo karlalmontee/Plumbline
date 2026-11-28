@@ -22,7 +22,13 @@ from plumbline.graph import build_revision_graph
 from plumbline.ingest import collect_revision_edges, persist_parsed_revision
 from plumbline.ingest.fetcher import fetch_snapshot
 from plumbline.ingest.scanner import ScanLimits, scan_snapshot
-from plumbline.parser import ParserRegistry, PythonTreeSitterParser, parse_snapshot
+from plumbline.parser import (
+    JavaScriptTreeSitterParser,
+    ParserRegistry,
+    PythonTreeSitterParser,
+    TypeScriptTreeSitterParser,
+    parse_snapshot,
+)
 from plumbline.search import (
     BGE_SMALL_MODEL,
     MINILM_MODEL,
@@ -261,7 +267,13 @@ def run_eval_config(
                     for h in vhits
                 ]
         else:
-            registry = ParserRegistry([PythonTreeSitterParser()])
+            registry = ParserRegistry(
+                [
+                    PythonTreeSitterParser(),
+                    TypeScriptTreeSitterParser(),
+                    JavaScriptTreeSitterParser(),
+                ]
+            )
             parse_results, coverage = parse_snapshot(checkout_dir, report.allowed, registry)
             parsed_by_path = {r.path: r for r in parse_results}
             for af in report.allowed:
@@ -309,7 +321,7 @@ def run_eval_config(
                         for af in report.allowed
                     ],
                 )
-                edges = collect_revision_edges(parse_results)
+                edges = collect_revision_edges(parse_results, snapshot_root=checkout_dir)
                 store.update_file_parse_statuses(
                     rev_id, {r.path: r.parse_status for r in parse_results}
                 )
