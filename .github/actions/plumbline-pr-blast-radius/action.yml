@@ -1,0 +1,86 @@
+name: "Plumbline PR Blast Radius"
+description: "Index PR base and head revisions and comment the tiered blast radius and architectural diff (zero-LLM, optional)."
+
+inputs:
+  base-sha:
+    description: "Base commit SHA of the pull request."
+    required: true
+  head-sha:
+    description: "Head commit SHA of the pull request."
+    required: true
+  depth:
+    description: "Impact traversal depth (1..6)."
+    required: false
+    default: "2"
+  dry-run:
+    description: "When 'true', print the Markdown comment to logs without posting to GitHub."
+    required: false
+    default: "true"
+  github-token:
+    description: "GitHub token with pull-requests:write permission (required only when dry-run is 'false')."
+    required: false
+    default: ""
+
+outputs:
+  comment-path:
+    description: "Path to the generated Markdown PR comment file."
+    value: ${{ steps.analyze.outputs.comment_path }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python 3.12
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Install Plumbline CLI
+      shell: bash
+      run: |
+        python -m pip install --upgrade pip
+        pip install -e "${{ github.action_path }}/../../../apps/api"
+
+    - name: Export read-only base and head snapshots
+      id: snapshots
+      shell: bash
+      run: |
+        BASE_DIR="$(mktemp -d)"
+        HEAD_DIR="$(mktemp -d)"
+        git -c core.hooksPath= archive "${{ inputs.base-sha }}" | tar -x -C "$BASE_DIR"
+        git -c core.hooksPath= archive "${{ inputs.head-sha }}" | tar -x -C "$HEAD_DIR"
+        echo "base_dir=$BASE_DIR" >> "$GITHUB_OUTPUT"
+        echo "head_dir=$HEAD_DIR" >> "$GITHUB_OUTPUT"
+
+    - name: Compute PR blast radius and architectural diff
+      id: analyze
+      shell: bash
+      run: |
+        COMMENT_FILE="$(mktemp)"
+        repopilot pr-comment \
+          --base-dir "${{ steps.snapshots.outputs.base_dir }}" \
+          --head-dir "${{ steps.snapshots.outputs.head_dir }}" \
+          --base-sha "${{ inputs.base-sha }}" \
+          --head-sha "${{ inputs.head-sha }}" \
+          --depth "${{ inputs.depth }}" \
+          --dry-run \
+          --output "$COMMENT_FILE"
+        echo "comment_path=$COMMENT_FILE" >> "$GITHUB_OUTPUT"
+
+    - name: Post or update PR comment
+      if: ${{ inputs.dry-run != 'true' && github.event_name == 'pull_request' }}
+      uses: actions/github-script@v7
+      with:
+        github-token: ${{ inputs.github-token }}
+        script: |
+          const fs = require("fs");
+          const body = fs.readFileSync("${{ steps.analyze.outputs.comment_path }}", "utf8");
+          const marker = "<!-- plumbline-pr-blast-radius -->";
+          const { owner, repo } = context.repo;
+          const issue_number = context.issue.number;
+          const comments = await github.rest.issues.listComments({ owner, repo, issue_number, per_page: 100 });
+          const existing = comments.data.find((c) => c.body && c.body.includes(marker));
+          if (existing) {
+            await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+          } else {
+            await github.rest.issues.createComment({ owner, repo, issue_number, body });
+          }

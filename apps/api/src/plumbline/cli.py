@@ -15,6 +15,7 @@ from typing import Annotated, Any
 import click
 import typer
 
+from plumbline.action import analyze_pr_blast_radius, render_pr_comment_markdown
 from plumbline.agent import InvestigatorAgent, InvestigatorConfig, InvestigatorToolbox
 from plumbline.api.routes_ask import normalize_question
 from plumbline.db.connection import apply_migrations, connect
@@ -64,6 +65,7 @@ from plumbline.llm import (
     LLMProvider,
     LLMProviderError,
 )
+from plumbline.mcp import MCPServerConfig, run_stdio_server
 from plumbline.search import ChunkSpec, HybridConfig, HybridRetriever, LexicalIndex
 from plumbline.security.secrets import install_secret_log_filter, redact
 from plumbline.security.url_validator import URLValidationError, validate_repo_url
@@ -1167,6 +1169,124 @@ def cmd_eval_impact(
     json_path, md_path = write_impact_validation_outputs(imp_report, od)
     typer.echo(format_impact_validation_markdown(imp_report))
     typer.echo(f"Wrote {json_path} and {md_path}")
+
+
+@app.command("mcp")
+def cmd_mcp(
+    db: Annotated[
+        Path | None,
+        typer.Option("--db", help="Path to SQLite database (default: .plumbline/plumbline.db)."),
+    ] = None,
+    revision: Annotated[
+        int | None,
+        typer.Option("--revision", "-r", help="Default revision ID (defaults to latest ready)."),
+    ] = None,
+    snapshot: Annotated[
+        Path | None,
+        typer.Option(
+            "--snapshot",
+            help="Optional local snapshot directory for exact source-line verification.",
+        ),
+    ] = None,
+    provider: Annotated[
+        str,
+        typer.Option("--provider", help="LLM provider for ask: auto, gemini, or mock."),
+    ] = "auto",
+    model: Annotated[
+        str | None,
+        typer.Option("--model", help="Optional Gemini model override for ask."),
+    ] = None,
+) -> None:
+    """Start the read-only Plumbline MCP server over stdio."""
+    if provider not in ("auto", "gemini", "mock"):
+        typer.echo("Error: --provider must be one of: auto, gemini, mock.", err=True)
+        raise typer.Exit(code=2)
+    provider_mode: ProviderMode = (
+        "auto" if provider == "auto" else ("gemini" if provider == "gemini" else "mock")
+    )
+    run_stdio_server(
+        MCPServerConfig(
+            db_path=_resolve_db_path(db),
+            revision_id=revision,
+            snapshot_root=snapshot,
+            provider_mode=provider_mode,
+            model=model,
+        )
+    )
+
+
+@app.command("pr-comment")
+def cmd_pr_comment(
+    base_dir: Annotated[
+        Path,
+        typer.Option("--base-dir", help="Path to the checked-out PR base directory."),
+    ],
+    head_dir: Annotated[
+        Path,
+        typer.Option("--head-dir", help="Path to the checked-out PR head directory."),
+    ],
+    base_sha: Annotated[
+        str | None,
+        typer.Option("--base-sha", help="Optional 40-hex base commit SHA."),
+    ] = None,
+    head_sha: Annotated[
+        str | None,
+        typer.Option("--head-sha", help="Optional 40-hex head commit SHA."),
+    ] = None,
+    changed_files: Annotated[
+        str | None,
+        typer.Option("--changed-files", help="Optional comma-separated changed file paths."),
+    ] = None,
+    depth: Annotated[
+        int,
+        typer.Option("--depth", "-d", min=1, max=6, help="Impact traversal depth (1..6)."),
+    ] = 2,
+    dry_run: Annotated[
+        bool,
+        typer.Option(
+            "--dry-run/--no-dry-run",
+            help="Print the PR comment to stdout without posting (default: --dry-run).",
+        ),
+    ] = True,
+    output: Annotated[
+        Path | None,
+        typer.Option("--output", "-o", help="Optional file path to write the rendered comment."),
+    ] = None,
+    json_output: Annotated[
+        bool,
+        typer.Option("--json", help="Emit structured JSON instead of Markdown."),
+    ] = False,
+) -> None:
+    """Compute PR architectural diff + tiered blast radius and print/save the comment."""
+    install_secret_log_filter()
+    parsed_changed = (
+        [p.strip() for p in changed_files.split(",") if p.strip()]
+        if changed_files is not None
+        else None
+    )
+    try:
+        report = analyze_pr_blast_radius(
+            base_dir,
+            head_dir,
+            base_sha=base_sha,
+            head_sha=head_sha,
+            changed_files=parsed_changed,
+            depth=depth,
+        )
+    except (FileNotFoundError, RuntimeError, ValueError) as exc:
+        typer.echo(f"Error: {redact(str(exc))}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    rendered = (
+        json.dumps(report.to_dict(), indent=2)
+        if json_output
+        else render_pr_comment_markdown(report)
+    )
+    if output is not None:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(rendered, encoding="utf-8")
+    if dry_run or output is None:
+        typer.echo(rendered, nl=False)
 
 
 @app.command("export-demo")

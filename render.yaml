@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: plumbline-api
+    runtime: docker
+    plan: free
+    rootDir: apps/api
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: PLUMBLINE_DB
+        value: /tmp/plumbline.db
+      - key: PLUMBLINE_CORS_ORIGINS
+        value: https://your-frontend.vercel.app,http://localhost:3000
+      - key: MAX_REPO_MB
+        value: "200"
+      - key: FETCH_TIMEOUT_SECONDS
+        value: "120"
+      - key: ASK_RATE_LIMIT_MAX
+        value: "20"
+      - key: ASK_RATE_LIMIT_WINDOW_SECONDS
+        value: "60"
+      - key: GEMINI_API_KEY
+        sync: false
