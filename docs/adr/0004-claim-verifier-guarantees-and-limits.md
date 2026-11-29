@@ -39,5 +39,5 @@ Each claim receives an explicit status (`verified`, `partial`, `inference`, `unv
 
 ## Evidence
 
-- Verifier unit & red-team tests: `apps/api/tests/test_verifier.py`, `apps/api/tests/test_security_redteam.py`.
+- Verifier unit & red-team tests: `apps/api/tests/test_claim_verifier.py`, `apps/api/tests/test_security_redteam.py`.
 - Offline mock baseline answer evaluation: `eval/results/answers.json` and `eval/results/answers.md` (`5` test questions, `5/5` valid citations, `5/5` verified claims, `0/2` unanswerable abstentions on the offline mock baseline — explicitly labeled `MOCK OFFLINE BASELINE` and `not_reviewed`).

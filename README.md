@@ -132,6 +132,8 @@ Full guides:
 - [Docker & free-host deployment](docs/deployment.md)
 - [Threat model & security audit](docs/threat-model.md)
 - [Failure gallery (6 real eval failures)](docs/failure-gallery.md)
+- [Case study draft](docs/case-study.md)
+- [v1.0.0 release notes](docs/release-notes-v1.0.0.md)
 
 ---
 
