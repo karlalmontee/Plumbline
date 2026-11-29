@@ -1,5 +1,5 @@
-import { RepositoryWorkspace } from "@/components/repository-workspace";
+import { LandingPage } from "@/components/landing-page";
 
 export default function HomePage() {
-  return <RepositoryWorkspace />;
+  return <LandingPage />;
 }

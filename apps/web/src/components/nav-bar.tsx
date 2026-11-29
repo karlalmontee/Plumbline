@@ -10,7 +10,7 @@ import {
 } from "@/lib/demo-mode";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Overview" },
+  { href: "/workspace", label: "Workspace" },
   { href: "/ask", label: "Ask" },
   { href: "/graph", label: "Graph" },
   { href: "/impact", label: "Impact" },
@@ -43,14 +43,13 @@ export function NavBar() {
           >
             <span>Plumbline</span>
             <span className="hidden font-mono text-[11px] font-normal tracking-normal text-zinc-400 sm:inline">
-              v0.1
+              v1.0
             </span>
           </Link>
 
           <nav aria-label="Primary" className="flex items-center gap-1">
             {NAV_ITEMS.map((item) => {
-              const isActive =
-                item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+              const isActive = pathname.startsWith(item.href);
               return (
                 <Link
                   key={item.href}
