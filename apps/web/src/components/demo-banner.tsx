@@ -55,14 +55,14 @@ export function DemoBanner() {
     <div
       role="region"
       aria-label="Static demo mode banner"
-      className="border-b border-zinc-200 bg-zinc-950 text-zinc-100"
+      className="border-b border-ink bg-ink text-paper"
     >
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-2.5 text-xs">
+      <div className="mx-auto flex w-full max-w-[1480px] flex-wrap items-center justify-between gap-3 px-6 py-2.5 text-xs sm:px-10 lg:px-12">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-white">
+          <span className="rounded-[2px] border border-accent bg-accent px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-surface">
             Demo Mode · Backend Off
           </span>
-          <span className="font-mono text-[11px] text-zinc-300">
+          <span className="font-mono text-[11px] text-paper/80">
             <strong className="font-medium text-emerald-300">Measured</strong>: index, graph,
             impact, health, verifier, eval ·{" "}
             <strong className="font-medium text-amber-300">Illustrative</strong>: scripted Q&amp;A
@@ -71,7 +71,7 @@ export function DemoBanner() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+          <span className="font-mono text-[10px] uppercase tracking-wider text-paper/60">
             Demo Repo:
           </span>
           {(manifest?.repos ?? [
@@ -83,10 +83,10 @@ export function DemoBanner() {
               type="button"
               onClick={() => setDemoRepoId(repo.id)}
               className={[
-                "rounded border px-2 py-0.5 font-mono text-[11px] transition-colors",
+                "rounded-[2px] border px-2 py-0.5 font-mono text-[11px] transition-colors",
                 repoId === repo.id
-                  ? "border-white bg-white font-medium text-zinc-950"
-                  : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-zinc-500",
+                  ? "border-paper bg-paper font-medium text-ink"
+                  : "border-paper/30 bg-transparent text-paper/80 hover:border-paper/70",
               ].join(" ")}
             >
               {repo.display_name} (#{repo.revision_id})
@@ -95,14 +95,14 @@ export function DemoBanner() {
 
           <Link
             href={`/ask?revision=${revId}`}
-            className="rounded border border-zinc-700 px-2 py-0.5 font-mono text-[11px] text-zinc-200 hover:border-white"
+            className="rounded-[2px] border border-paper/30 px-2 py-0.5 font-mono text-[11px] text-paper/90 hover:border-paper"
           >
             Ask #{revId}
           </Link>
           <button
             type="button"
             onClick={() => setDemoModeEnabled(false)}
-            className="rounded border border-zinc-700 px-2 py-0.5 font-mono text-[11px] text-zinc-400 hover:border-zinc-400 hover:text-white"
+            className="rounded-[2px] border border-paper/25 px-2 py-0.5 font-mono text-[11px] text-paper/65 hover:border-paper/60 hover:text-paper"
           >
             Exit Demo
           </button>

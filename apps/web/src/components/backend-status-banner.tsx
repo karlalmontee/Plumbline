@@ -88,14 +88,14 @@ export function BackendStatusBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="border-b border-amber-200 bg-amber-50 text-amber-950"
+      className="border-b border-rule bg-accent-soft/75 text-ink"
     >
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-2.5 text-xs">
+      <div className="mx-auto flex w-full max-w-[1480px] flex-wrap items-center justify-between gap-3 px-6 py-2.5 text-xs sm:px-10 lg:px-12">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="rounded border border-amber-300 bg-white px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-amber-900">
-            {status === "waking" ? "Backend Waking Up" : "Backend Unavailable"}
+          <span className="rounded-[2px] border border-accent/60 bg-surface px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-accent">
+            {status === "waking" ? "Backend Waking Up" : "Backend Offline"}
           </span>
-          <span className="text-amber-900">
+          <span className="text-ink/85">
             {status === "waking"
               ? `Free-tier API cold starts can take ~50s (attempt ${attempt}/${MAX_WAKE_RETRIES}). Explore immediately in Demo Mode while it wakes.`
               : `Could not reach API at ${API_BASE_URL}. Switch to static Demo Mode or retry once the server is running.`}
@@ -106,7 +106,7 @@ export function BackendStatusBanner() {
           <button
             type="button"
             onClick={() => setDemoModeEnabled(true)}
-            className="rounded border border-zinc-900 bg-zinc-900 px-2.5 py-1 font-mono text-[11px] font-medium text-white transition-colors hover:bg-zinc-800"
+            className="rounded-[2px] border border-ink bg-ink px-2.5 py-1 font-mono text-[11px] font-medium text-surface transition-colors hover:border-accent hover:bg-accent"
           >
             Switch to Demo Mode
           </button>
@@ -116,7 +116,7 @@ export function BackendStatusBanner() {
               setStatus("waking");
               void runProbe(1);
             }}
-            className="rounded border border-amber-300 bg-white px-2.5 py-1 font-mono text-[11px] text-amber-900 transition-colors hover:border-amber-500"
+            className="rounded-[2px] border border-ink/40 bg-surface px-2.5 py-1 font-mono text-[11px] text-ink transition-colors hover:border-ink"
           >
             Retry
           </button>

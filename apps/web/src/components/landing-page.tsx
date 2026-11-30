@@ -2,89 +2,191 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState, type ReactNode } from "react";
 import { setDemoModeEnabled } from "@/lib/demo-mode";
+
+type SpecimenId = "verified" | "partial" | "unverified";
+
+interface SpecimenClaim {
+  id: SpecimenId;
+  badge: string;
+  badgeClass: string;
+  statement: string;
+  citation: string;
+  checks: ReadonlyArray<{ label: string; outcome: string; ok: boolean }>;
+  note: string;
+}
+
+const SPECIMEN_CLAIMS: readonly SpecimenClaim[] = [
+  {
+    id: "verified",
+    badge: "VERIFIED",
+    badgeClass: "border-verified text-verified bg-verified-soft",
+    statement:
+      "AuthService.login normalizes the username via nested helper normalize() before issuing a prefixed token.",
+    citation: "pkg/service.py:12-19 · sha ab8149664182",
+    checks: [
+      { label: "Commit SHA", outcome: "Pinned match", ok: true },
+      { label: "File & Span", outcome: "Lines 12-19 within 30 lines", ok: true },
+      { label: "Identifiers", outcome: "AuthService.login, normalize found", ok: true },
+      { label: "Graph Edge", outcome: "CALLS (local_scope, conf 0.95)", ok: true },
+    ],
+    note: "Shown in primary answer with clickable span inspection.",
+  },
+  {
+    id: "partial",
+    badge: "PARTIAL",
+    badgeClass: "border-accent text-accent bg-accent-soft",
+    statement:
+      "AuthService.login delegates token signing to TokenSigner.sign inside the auth module.",
+    citation: "pkg/service.py:12-19 · sha ab8149664182",
+    checks: [
+      { label: "Commit SHA", outcome: "Pinned match", ok: true },
+      { label: "File & Span", outcome: "Lines 12-19 exist", ok: true },
+      { label: "Identifiers", outcome: "TokenSigner.sign missing from span", ok: false },
+      { label: "Graph Edge", outcome: "No CALLS edge to TokenSigner", ok: false },
+    ],
+    note: "Flagged with missing_identifiers so readers inspect before trusting.",
+  },
+  {
+    id: "unverified",
+    badge: "UNVERIFIED",
+    badgeClass: "border-unsupported text-unsupported bg-unsupported-soft",
+    statement: "Active sessions are cached in Redis with a 15-minute sliding TTL.",
+    citation: "pkg/redis_cache.py:1-20 · sha ab8149664182",
+    checks: [
+      { label: "Commit SHA", outcome: "Pinned match", ok: true },
+      { label: "File & Span", outcome: "file_not_found in indexed revision", ok: false },
+      { label: "Identifiers", outcome: "Unverifiable", ok: false },
+      { label: "UI Policy", outcome: "Collapsed by default", ok: false },
+    ],
+    note: "Hidden from verified facts and collapsed by default in the Ask workspace.",
+  },
+];
 
 const PILLARS = [
   {
-    index: "01",
-    title: "Deterministic Core",
-    body: "Hardened read-only git fetch pinned to a 40-hex commit SHA. Tree-sitter parses Python, TypeScript, and JavaScript statically into symbols, imports, and resolved call edges — zero repository code is ever executed.",
-    meta: "Zero LLM · Zero Code Execution",
+    numeral: "01",
+    title: "Static Code Graph",
+    body: "Hardened shallow git fetch pinned to a 40-hex commit SHA. Tree-sitter extracts symbols, imports, exports, and resolved call edges for Python, TypeScript, and JavaScript — zero repo code ever runs.",
+    meta: "Zero LLM · Zero Execution",
   },
   {
-    index: "02",
+    numeral: "02",
     title: "Bounded Investigator",
-    body: "Natural-language questions run through a tool-using agent restricted to 5 read-only tools wrapped in untrusted-data boundaries, with hard call (8) and token (12,000) budgets and SHA-keyed SQLite caching.",
-    meta: "5 Read-Only Tools · SHA-Keyed Cache",
+    body: "A tool-using agent explores the pinned graph through 5 read-only tools wrapped in untrusted-data boundaries, with hard step (8) and token (12,000) budgets and SHA-keyed SQLite answer caching.",
+    meta: "5 Read-Only Tools · Visible Trace",
   },
   {
-    index: "03",
-    title: "Mechanical ClaimVerifier",
-    body: "Every emitted claim is checked against the pinned revision for file existence, 1-based line bounds, named identifiers, structural graph edges, and secret redaction. Unverified claims are collapsed by default.",
-    meta: "Physical Grounding · Honest Limits",
+    numeral: "03",
+    title: "Mechanical Verifier",
+    body: "Before an answer renders, ClaimVerifier checks commit SHA, file existence, 1-based line spans, named identifiers, structural edges, and secret redaction — labeling every claim honestly.",
+    meta: "Deterministic · Auditable",
   },
 ] as const;
 
-const METRICS = [
+const MEASURED_RESULTS = [
   {
+    metric: "Hybrid + Graph File MRR (pallets/flask)",
+    scope: "Dev N=8 / Test N=3",
     value: "0.875 / 1.000",
-    label: "Hybrid + Graph File MRR",
-    detail: "pallets/flask dev (N=8) and held-out test (N=3), vs. 0.615 / 0.667 naive baseline",
+    baseline: "vs. 0.615 / 0.667 naive",
     source: "eval/results/ablation_dev.md",
   },
   {
+    metric: "Deterministic Call Resolution (P / R)",
+    scope: "Python N=42 / TS N=13",
     value: "0.95 / 1.00",
-    label: "Call Resolution P & R",
-    detail: "Python (N=42 sites) and TypeScript/JS (N=13 sites) deterministic resolver",
+    baseline: "Per-method provenance",
     source: "eval/results/per_language.md",
   },
   {
+    metric: "Security, Zero-Exec & Red-Team Suite",
+    scope: "6 security test modules",
     value: "188 / 188",
-    label: "Security & Red-Team Tests",
-    detail: "0 planted secrets leaked, 0 non-git subprocesses during hostile repo indexing",
+    baseline: "0 leaked secrets · 0 non-git exec",
     source: "docs/threat-model.md",
   },
   {
+    metric: "History-Based Impact Validation",
+    scope: "39 function-change commits",
     value: "5 Tiers",
-    label: "Separated Blast Radius",
-    detail: "Direct, Import, Type, Heuristic, and visually distinct Historical Co-Change",
+    baseline: "Structural vs. Historical separated",
     source: "eval/results/impact.md",
   },
 ] as const;
 
-const SURFACES = [
+const INTERFACES = [
   {
-    name: "Web Workspace",
+    title: "Web Workspace",
+    summary:
+      "Index any public GitHub repository, explore the React Flow dependency graph or accessible list view, inspect 5-tier blast radius, and diff two revisions.",
     command: "/workspace · /ask · /graph · /impact · /health · /diff",
-    description:
-      "Interactive React Flow dependency graph, accessible list view, pinned code viewer, and offline Static Demo Mode.",
     href: "/workspace",
+    linkLabel: "Open Workspace",
   },
   {
-    name: "Typer CLI",
-    command: "repopilot index | ask | impact | health | diff",
-    description:
-      "Runs directly against a local SQLite database with no HTTP server required, supporting both GitHub URLs and local checkouts.",
+    title: "Typer CLI",
+    summary:
+      "Run ingestion, health, impact, architectural diff, and verified Q&A directly against a local SQLite store with no HTTP server required.",
+    command: "repopilot index <url-or-dir> && repopilot health",
     href: "/health",
+    linkLabel: "View Health UI",
   },
   {
-    name: "Read-Only MCP Server",
+    title: "Read-Only MCP Server",
+    summary:
+      "Official Python MCP SDK server exposing search_symbol, get_callers, impact, and ask over strict read-only SQLite (?mode=ro) for Claude Code.",
     command: "repopilot mcp --db .plumbline/plumbline.db",
-    description:
-      "Official Python MCP SDK server exposing search_symbol, get_callers, impact, and ask over strict read-only SQLite.",
     href: "/ask",
+    linkLabel: "View Ask UI",
   },
   {
-    name: "PR Blast-Radius Action",
+    title: "PR Blast-Radius Action",
+    summary:
+      "Optional, zero-LLM composite GitHub Action that archives base and head snapshots and prints or posts tiered blast radius and cycle diffs.",
     command: "repopilot pr-comment --base-dir ... --head-dir ... --dry-run",
-    description:
-      "Optional, zero-LLM composite GitHub Action commenting architectural diffs and 5-tier blast radius on pull requests.",
     href: "/diff",
+    linkLabel: "View Diff UI",
   },
 ] as const;
 
+const BOUNDARIES = [
+  "Dynamic dispatch, reflection, monkey-patching, and runtime plugin loading cannot be guaranteed by static AST analysis.",
+  "ClaimVerifier proves physical grounding (file, span, identifier, structural edge) at the pinned SHA — not semantic completeness.",
+  "Private repositories, user accounts, billing, and autonomous code modification are intentionally out of scope.",
+  "Checked-in answer-quality eval (eval/results/answers.json) is an offline mock baseline until run with GEMINI_API_KEY.",
+] as const;
+
+function EditorialSection({
+  eyebrow,
+  heading,
+  children,
+}: {
+  eyebrow: string;
+  heading: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="w-full border-t border-ink/80">
+      <div className="mx-auto grid w-full max-w-[1480px] gap-10 px-6 py-20 sm:px-10 md:grid-cols-[240px_1fr] lg:px-12">
+        <div className="label-caps pt-2.5">{eyebrow}</div>
+        <div>
+          <h2 className="font-display text-4xl leading-[1.06] tracking-tight text-ink sm:text-5xl">
+            {heading}
+          </h2>
+          <div className="mt-10">{children}</div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function LandingPage() {
   const router = useRouter();
+  const [selectedId, setSelectedId] = useState<SpecimenId>("verified");
+  const activeSpecimen =
+    SPECIMEN_CLAIMS.find((c) => c.id === selectedId) ?? SPECIMEN_CLAIMS[0];
 
   const launchDemo = (targetHref: string) => {
     setDemoModeEnabled(true);
@@ -92,199 +194,224 @@ export function LandingPage() {
   };
 
   return (
-    <div className="space-y-20 pb-8">
-      {/* Hero */}
-      <section className="grid gap-12 border-b border-zinc-200 pb-16 lg:grid-cols-12 lg:items-start">
-        <div className="space-y-6 lg:col-span-7">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-zinc-500">
-            Architecture Investigator · Commit-Pinned · Zero Code Execution
-          </p>
-
-          <h1 className="text-4xl font-semibold tracking-tight text-zinc-950 sm:text-5xl">
-            Codebase answers you can verify.
-          </h1>
-
-          <p className="max-w-2xl text-base leading-relaxed text-zinc-600">
-            Plumbline parses unfamiliar Python and TypeScript/JavaScript repositories into a
-            deterministic Tree-sitter code graph, investigates architectural questions with a
-            bounded read-only agent, and mechanically checks every cited file, line span,
-            identifier, and call edge against an exact 40-character commit SHA.
-          </p>
-
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Link
-              href="/workspace"
-              className="rounded border border-zinc-950 bg-zinc-950 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800"
-            >
-              Open Workspace
-            </Link>
-            <button
-              type="button"
-              onClick={() => launchDemo("/workspace")}
-              className="rounded border border-zinc-300 bg-white px-5 py-2.5 text-sm font-medium text-zinc-900 transition-colors hover:border-zinc-950"
-            >
-              Try Static Demo (No Backend)
-            </button>
-            <button
-              type="button"
-              onClick={() => launchDemo("/ask?revision=1")}
-              className="px-2 py-2.5 font-mono text-xs text-zinc-600 underline decoration-zinc-300 underline-offset-4 transition-colors hover:text-zinc-950 hover:decoration-zinc-950"
-            >
-              Inspect Verified Q&amp;A
-            </button>
-          </div>
-
-          <div className="flex flex-wrap gap-x-6 gap-y-2 pt-2 font-mono text-[11px] text-zinc-500">
-            <span>Python · TypeScript · JavaScript</span>
-            <span>SQLite FTS5 + NetworkX</span>
-            <span>Read-Only MCP + CLI</span>
-          </div>
-        </div>
-
-        {/* Illustrative Verification Specimen */}
-        <div className="rounded-lg border border-zinc-200 bg-white p-5 lg:col-span-5">
-          <div className="flex items-center justify-between border-b border-zinc-100 pb-3">
-            <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
-              ClaimVerifier Output
-            </span>
-            <span className="rounded border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-zinc-600">
-              Illustrative Specimen
-            </span>
-          </div>
-
-          <div className="mt-4 space-y-3">
-            <div className="rounded border border-zinc-200 bg-zinc-50/70 p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-emerald-800">
-                  Verified
-                </span>
-                <span className="font-mono text-[11px] text-zinc-500">
-                  pkg/service.py:12-19
-                </span>
-              </div>
-              <p className="mt-2 text-xs leading-relaxed text-zinc-800">
-                <code className="font-mono text-[11px] text-zinc-950">AuthService.login</code>{" "}
-                normalizes the username via nested helper{" "}
-                <code className="font-mono text-[11px] text-zinc-950">normalize</code> before
-                issuing a prefixed token.
-              </p>
-              <div className="mt-2.5 flex flex-wrap gap-2 font-mono text-[10px] text-zinc-500">
-                <span>sha: a1b2c3d4e5f6</span>
-                <span>·</span>
-                <span>edge: CALLS (resolver, 0.95)</span>
-              </div>
+    <div className="w-full">
+      {/* Full-Bleed Architectural Hero */}
+      <section className="rule-grid w-full">
+        <div className="mx-auto grid w-full max-w-[1480px] gap-14 px-6 py-20 sm:px-10 lg:grid-cols-[1.15fr_0.95fr] lg:items-center lg:gap-16 lg:px-12 lg:py-24">
+          <div className="animate-rise space-y-7">
+            <div className="label-caps">
+              Architecture Investigator · Commit-Pinned · Read-Only
             </div>
 
-            <div className="rounded border border-rose-200/80 bg-rose-50/40 p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="rounded border border-rose-200 bg-rose-50 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-rose-800">
-                  Unverified · Collapsed by Default
+            <h1 className="font-display text-5xl leading-[0.95] tracking-tight text-ink sm:text-6xl lg:text-7xl xl:text-[4.85rem]">
+              Codebase answers <em className="italic text-accent">you can verify.</em>
+            </h1>
+
+            <p className="max-w-xl text-base leading-relaxed text-muted sm:text-lg">
+              Plumbline parses unfamiliar Python and TypeScript/JavaScript repositories into a
+              deterministic code graph, investigates architectural questions with a bounded agent,
+              and mechanically verifies every claim against a 40-character commit SHA.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3.5 pt-1">
+              <Link
+                href="/workspace"
+                className="rounded-[2px] border border-ink bg-ink px-6 py-3 text-sm font-medium text-surface transition-colors hover:border-accent hover:bg-accent"
+              >
+                Open Workspace
+              </Link>
+              <button
+                type="button"
+                onClick={() => launchDemo("/workspace")}
+                className="rounded-[2px] border border-ink bg-surface px-6 py-3 text-sm font-medium text-ink transition-colors hover:bg-ink hover:text-surface"
+              >
+                Try Static Demo
+              </button>
+              <button
+                type="button"
+                onClick={() => launchDemo("/ask?revision=1")}
+                className="px-2 py-3 font-mono text-xs text-muted underline decoration-rule underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
+              >
+                Inspect Verified Q&amp;A
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-rule pt-5 font-mono text-[11px] text-muted">
+              <span>Python · TypeScript · JavaScript</span>
+              <span>SQLite FTS5 + NetworkX</span>
+              <span>Web · CLI · MCP · PR Action</span>
+            </div>
+          </div>
+
+          {/* Interactive Verification Ledger */}
+          <div className="animate-rise rounded-[2px] border border-ink bg-surface shadow-[5px_5px_0_0_rgba(28,25,23,0.08)] [animation-delay:120ms]">
+            <div className="flex items-center justify-between border-b border-ink px-5 py-3.5 font-mono text-[11px]">
+              <span className="font-medium tracking-wider text-ink">VERIFICATION LEDGER</span>
+              <span className="text-muted">Illustrative Specimen</span>
+            </div>
+
+            <div
+              role="tablist"
+              aria-label="Verification status examples"
+              className="grid grid-cols-3 divide-x divide-rule border-b border-rule bg-recessed/65"
+            >
+              {SPECIMEN_CLAIMS.map((item) => {
+                const active = item.id === activeSpecimen.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setSelectedId(item.id)}
+                    className={[
+                      "px-3 py-2.5 font-mono text-[10px] uppercase tracking-widest transition-colors",
+                      active
+                        ? "bg-surface font-medium text-ink shadow-[inset_0_-2px_0_0_#b84a27]"
+                        : "text-muted hover:text-ink",
+                    ].join(" ")}
+                  >
+                    {item.badge}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="space-y-5 p-6">
+              <div className="flex items-start justify-between gap-4">
+                <p className="text-sm leading-relaxed text-ink">{activeSpecimen.statement}</p>
+                <span
+                  className={`shrink-0 rounded-[2px] border px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest ${activeSpecimen.badgeClass}`}
+                >
+                  {activeSpecimen.badge}
                 </span>
-                <span className="font-mono text-[11px] text-rose-700">file_not_found</span>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-zinc-600">
-                Cited <code className="font-mono text-[11px]">pkg/redis_cache.py:1-20</code> does
-                not exist in the pinned revision and is hidden from verified facts.
+
+              <div className="rounded-[2px] border border-rule bg-recessed/75 px-3.5 py-2 font-mono text-[11px] text-muted">
+                {activeSpecimen.citation}
+              </div>
+
+              <dl className="divide-y divide-rule border-t border-rule">
+                {activeSpecimen.checks.map((chk) => (
+                  <div
+                    key={chk.label}
+                    className="flex items-center justify-between gap-4 py-2.5 text-xs"
+                  >
+                    <dt className="font-mono text-[11px] text-muted">{chk.label}</dt>
+                    <dd
+                      className={[
+                        "font-mono text-[11px]",
+                        chk.ok ? "text-verified" : "text-unsupported",
+                      ].join(" ")}
+                    >
+                      {chk.outcome}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+
+              <p className="border-t border-rule pt-3 font-mono text-[11px] text-muted">
+                {activeSpecimen.note}
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Architecture Pillars */}
-      <section className="space-y-6">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-          <h2 className="text-xl font-semibold tracking-tight text-zinc-950">
-            Deterministic core, model at the edge, verifier in the middle
-          </h2>
-          <span className="font-mono text-xs text-zinc-500">ADR-0001 through ADR-0006</span>
-        </div>
-
-        <div className="grid gap-6 md:grid-cols-3">
+      {/* Architecture */}
+      <EditorialSection
+        eyebrow="Architecture"
+        heading="Deterministic core. Model at the edge. Verifier in the middle."
+      >
+        <div className="grid gap-px border border-rule bg-rule md:grid-cols-3">
           {PILLARS.map((pillar) => (
-            <div
-              key={pillar.index}
-              className="flex flex-col justify-between rounded-lg border border-zinc-200 bg-white p-6"
-            >
-              <div className="space-y-3">
-                <div className="font-mono text-xs text-zinc-400">{pillar.index}</div>
-                <h3 className="text-base font-semibold text-zinc-950">{pillar.title}</h3>
-                <p className="text-sm leading-relaxed text-zinc-600">{pillar.body}</p>
+            <div key={pillar.numeral} className="flex flex-col justify-between bg-surface p-7">
+              <div>
+                <div className="font-display text-6xl leading-none text-accent">
+                  {pillar.numeral}
+                </div>
+                <h3 className="mt-6 text-base font-semibold text-ink">{pillar.title}</h3>
+                <p className="mt-2.5 text-sm leading-relaxed text-muted">{pillar.body}</p>
               </div>
-              <div className="mt-6 border-t border-zinc-100 pt-3 font-mono text-[11px] text-zinc-500">
+              <div className="mt-7 border-t border-rule pt-3.5 font-mono text-[11px] text-muted">
                 {pillar.meta}
               </div>
             </div>
           ))}
         </div>
-      </section>
+      </EditorialSection>
 
-      {/* Measured Evaluation Strip */}
-      <section className="space-y-6">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-          <h2 className="text-xl font-semibold tracking-tight text-zinc-950">
-            Measured evaluation results
-          </h2>
-          <span className="font-mono text-xs text-zinc-500">
-            Every figure sourced from eval/results/
-          </span>
-        </div>
+      {/* Measured Evaluation */}
+      <EditorialSection eyebrow="Evaluation" heading="Measured before it was shipped.">
+        <p className="max-w-2xl text-sm leading-relaxed text-muted">
+          Every figure below is measured from checked-in artifacts in{" "}
+          <code className="font-mono text-xs text-ink">eval/results/</code> and{" "}
+          <code className="font-mono text-xs text-ink">docs/threat-model.md</code>, with sample
+          sizes and baselines reported alongside known failures.
+        </p>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {METRICS.map((metric) => (
+        <div className="mt-8 border border-ink bg-surface">
+          {MEASURED_RESULTS.map((row) => (
             <div
-              key={metric.label}
-              className="flex flex-col justify-between rounded-lg border border-zinc-200 bg-white p-5"
+              key={row.metric}
+              className="grid gap-3 border-b border-rule px-6 py-5 last:border-b-0 sm:grid-cols-[1fr_auto] sm:items-center"
             >
-              <div className="space-y-2">
-                <div className="font-mono text-2xl font-semibold tracking-tight text-zinc-950">
-                  {metric.value}
+              <div>
+                <div className="text-sm font-medium text-ink">{row.metric}</div>
+                <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-muted">
+                  <span>{row.scope}</span>
+                  <span>·</span>
+                  <span>{row.baseline}</span>
+                  <span>·</span>
+                  <span>{row.source}</span>
                 </div>
-                <div className="text-sm font-medium text-zinc-900">{metric.label}</div>
-                <p className="text-xs leading-relaxed text-zinc-600">{metric.detail}</p>
               </div>
-              <div className="mt-4 border-t border-zinc-100 pt-2.5 font-mono text-[10px] text-zinc-400">
-                {metric.source}
+              <div className="font-mono text-xl font-medium tracking-tight text-ink sm:text-right">
+                {row.value}
               </div>
             </div>
           ))}
         </div>
-      </section>
+      </EditorialSection>
 
       {/* Interfaces */}
-      <section className="space-y-6">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-          <h2 className="text-xl font-semibold tracking-tight text-zinc-950">
-            One deterministic engine, four interfaces
-          </h2>
-          <span className="font-mono text-xs text-zinc-500">Web · CLI · MCP · GitHub Action</span>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          {SURFACES.map((surface) => (
-            <div
-              key={surface.name}
-              className="flex flex-col justify-between rounded-lg border border-zinc-200 bg-white p-5"
-            >
-              <div className="space-y-2">
-                <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-zinc-950">{surface.name}</h3>
+      <EditorialSection eyebrow="Interfaces" heading="One engine, four ways to work.">
+        <div className="grid gap-px border border-rule bg-rule md:grid-cols-2">
+          {INTERFACES.map((item) => (
+            <div key={item.title} className="flex flex-col justify-between bg-surface p-7">
+              <div>
+                <div className="flex items-baseline justify-between gap-3">
+                  <h3 className="text-base font-semibold text-ink">{item.title}</h3>
                   <Link
-                    href={surface.href}
-                    className="font-mono text-[11px] text-zinc-500 underline decoration-zinc-300 underline-offset-4 hover:text-zinc-950"
+                    href={item.href}
+                    className="font-mono text-[11px] text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent"
                   >
-                    Open
+                    {item.linkLabel}
                   </Link>
                 </div>
-                <p className="text-xs leading-relaxed text-zinc-600">{surface.description}</p>
+                <p className="mt-2.5 text-sm leading-relaxed text-muted">{item.summary}</p>
               </div>
-              <div className="mt-4 rounded border border-zinc-100 bg-zinc-50 px-3 py-2 font-mono text-[11px] text-zinc-700">
-                {surface.command}
-              </div>
+              <code className="mt-6 block overflow-x-auto rounded-[2px] border border-rule bg-recessed px-3.5 py-2.5 font-mono text-[11px] text-ink">
+                {item.command}
+              </code>
             </div>
           ))}
         </div>
-      </section>
+      </EditorialSection>
+
+      {/* Honest Boundaries */}
+      <EditorialSection eyebrow="Boundaries" heading="What Plumbline will not claim.">
+        <ul className="grid gap-6 md:grid-cols-2">
+          {BOUNDARIES.map((item) => (
+            <li
+              key={item}
+              className="border-l-2 border-accent pl-4 text-sm leading-relaxed text-ink/85"
+            >
+              {item}
+            </li>
+          ))}
+        </ul>
+      </EditorialSection>
     </div>
   );
 }

@@ -3,14 +3,16 @@ import { HealthDashboard } from "@/components/health-dashboard";
 
 export default function HealthPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="rounded-lg border border-zinc-200 bg-white p-8 font-mono text-xs text-zinc-400">
-          Loading Architecture Health...
-        </div>
-      }
-    >
-      <HealthDashboard />
-    </Suspense>
+    <div className="mx-auto w-full max-w-[1480px] px-6 py-8 sm:px-10 lg:px-12">
+      <Suspense
+        fallback={
+          <div className="rounded-[2px] border border-rule bg-surface p-8 font-mono text-xs text-muted">
+            Loading Architecture Health...
+          </div>
+        }
+      >
+        <HealthDashboard />
+      </Suspense>
+    </div>
   );
 }
