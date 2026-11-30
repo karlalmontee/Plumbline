@@ -102,10 +102,12 @@ def create_app(
     raw_origins = os.environ.get(
         "PLUMBLINE_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
     )
-    cors_origins = [o.strip() for o in raw_origins.split(",") if o.strip()]
+    cors_origins = [o.strip().rstrip("/") for o in raw_origins.split(",") if o.strip()]
+    cors_origin_regex = os.environ.get("PLUMBLINE_CORS_ORIGIN_REGEX", "").strip() or None
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cors_origins,
+        allow_origin_regex=cors_origin_regex,
         allow_credentials=False,
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["*"],

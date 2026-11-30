@@ -10,7 +10,9 @@ services:
       - key: PLUMBLINE_DB
         value: /tmp/plumbline.db
       - key: PLUMBLINE_CORS_ORIGINS
-        value: https://your-frontend.vercel.app,http://localhost:3000
+        value: http://localhost:3000
+      - key: PLUMBLINE_CORS_ORIGIN_REGEX
+        value: ^https://.*\.vercel\.app$
       - key: MAX_REPO_MB
         value: "200"
       - key: FETCH_TIMEOUT_SECONDS

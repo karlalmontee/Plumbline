@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { DEFAULT_API_BASE_URL } from "@/lib/api-client";
 import {
   MAX_WAKE_RETRIES,
   SLOW_THRESHOLD_MS,
@@ -11,7 +12,7 @@ import {
 } from "@/lib/backend-health";
 import { DEMO_CHANGE_EVENT, isDemoModeEnabled, setDemoModeEnabled } from "@/lib/demo-mode";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000";
+const API_BASE_URL = DEFAULT_API_BASE_URL;
 
 export function BackendStatusBanner() {
   const [demoEnabled, setDemoEnabled] = useState(true);

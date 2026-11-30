@@ -83,7 +83,12 @@ export interface ApiClientOptions {
   demoMode?: boolean;
 }
 
-const DEFAULT_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+export const DEFAULT_API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000"
+)
+  .trim()
+  .replace(/\/$/, "");
+const DEFAULT_BASE_URL = DEFAULT_API_BASE_URL;
 
 function normalizeBaseUrl(raw: string): string {
   return raw.endsWith("/") ? raw.slice(0, -1) : raw;
