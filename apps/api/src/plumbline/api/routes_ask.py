@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+from collections import OrderedDict
 from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -21,7 +22,7 @@ from plumbline.agent import (
 from plumbline.api.errors import APIError, ErrorCode
 from plumbline.api.rate_limit import InMemoryRateLimiter
 from plumbline.db.store import NotFoundError, Store
-from plumbline.graph import build_revision_graph
+from plumbline.graph import RevisionGraph, build_revision_graph
 from plumbline.llm import (
     ClaimKind,
     GeminiLLMProvider,
@@ -205,6 +206,15 @@ def _default_rate_limiter() -> InMemoryRateLimiter:
     return InMemoryRateLimiter(max_requests=max_req, window_seconds=window)
 
 
+def _default_agent_config() -> InvestigatorConfig:
+    raw = os.environ.get("ASK_MAX_TOOL_CALLS", "5").strip()
+    try:
+        max_calls = max(1, min(8, int(raw)))
+    except ValueError:
+        max_calls = 5
+    return InvestigatorConfig(max_tool_calls=max_calls)
+
+
 def build_ask_router(
     store: Store,
     *,
@@ -215,6 +225,28 @@ def build_ask_router(
 ) -> APIRouter:
     router = APIRouter(prefix="/api", tags=["ask"])
     limiter = rate_limiter or _default_rate_limiter()
+    revision_cache: OrderedDict[
+        tuple[int, str, str], tuple[list[ChunkSpec], LexicalIndex, RevisionGraph]
+    ] = OrderedDict()
+    max_cached_revisions = 4
+
+    def _get_revision_assets(
+        revision_id: int, commit_sha: str, config_hash: str
+    ) -> tuple[list[ChunkSpec], LexicalIndex, RevisionGraph]:
+        key = (revision_id, commit_sha, config_hash)
+        cached = revision_cache.get(key)
+        if cached is not None:
+            revision_cache.move_to_end(key)
+            return cached
+        chunks = _build_chunks_from_store(store, revision_id)
+        lex_index = LexicalIndex(store.conn)
+        lex_index.index_chunks(revision_id, chunks)
+        rev_graph = build_revision_graph(store, revision_id)
+        assets = (chunks, lex_index, rev_graph)
+        revision_cache[key] = assets
+        if len(revision_cache) > max_cached_revisions:
+            revision_cache.popitem(last=False)
+        return assets
 
     @router.post("/revisions/{revision_id}/ask", response_model=AskResponse)
     def ask_revision(revision_id: int, req: AskRequest, request: Request) -> AskResponse:
@@ -252,10 +284,9 @@ def build_ask_router(
             cached_payload = {**cached_payload, "cached": True, "question": req.question}
             return AskResponse.model_validate(cached_payload)
 
-        chunks = _build_chunks_from_store(store, revision_id)
-        lex_index = LexicalIndex(store.conn)
-        lex_index.index_chunks(revision_id, chunks)
-        rev_graph = build_revision_graph(store, revision_id)
+        chunks, lex_index, rev_graph = _get_revision_assets(
+            revision_id, rev.commit_sha, rev.config_hash
+        )
         retriever = HybridRetriever(
             revision_id=revision_id,
             chunks=chunks,
@@ -272,7 +303,8 @@ def build_ask_router(
             graph=rev_graph,
             snapshot_root=snap_root,
         )
-        agent = InvestigatorAgent(provider, toolbox, store, config=agent_config)
+        effective_config = agent_config or _default_agent_config()
+        agent = InvestigatorAgent(provider, toolbox, store, config=effective_config)
         try:
             inv = agent.investigate(req.question)
         except InvalidModelOutputError as exc:

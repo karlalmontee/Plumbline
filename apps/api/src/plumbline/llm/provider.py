@@ -161,9 +161,9 @@ class GeminiLLMProvider:
         api_key: str | None = None,
         model: str | None = None,
         fallback_models: Sequence[str] | None = None,
-        max_retries: int = 2,
+        max_retries: int = 1,
         retry_backoff_seconds: float | None = None,
-        timeout_seconds: float = 60.0,
+        timeout_seconds: float = 45.0,
         client: httpx.Client | None = None,
     ) -> None:
         resolved_key = api_key if api_key is not None else os.environ.get("GEMINI_API_KEY", "")
@@ -184,6 +184,7 @@ class GeminiLLMProvider:
                 raw_fallbacks = list(DEFAULT_GEMINI_FALLBACK_MODELS)
         self._api_key = resolved_key.strip()
         self._model = resolved_model
+        self._active_model = resolved_model
         self._fallback_models = tuple(
             m for m in dict.fromkeys(raw_fallbacks) if m and m != resolved_model
         )
@@ -191,7 +192,7 @@ class GeminiLLMProvider:
         self._retry_backoff_seconds = (
             retry_backoff_seconds
             if retry_backoff_seconds is not None
-            else (0.0 if client is not None else 1.0)
+            else (0.0 if client is not None else 0.5)
         )
         self._timeout = timeout_seconds
         self._client = client
@@ -282,11 +283,12 @@ class GeminiLLMProvider:
             temperature=temperature,
         )
 
-        candidate_models = (self._model, *self._fallback_models)
+        all_models = (self._active_model, self._model, *self._fallback_models)
+        candidate_models = tuple(dict.fromkeys(all_models))
         owns_client = self._client is None
         client = self._client if self._client is not None else httpx.Client(timeout=self._timeout)
         last_error: str | None = None
-        used_model = self._model
+        used_model = self._active_model
         resp: httpx.Response | None = None
 
         try:
@@ -306,6 +308,7 @@ class GeminiLLMProvider:
 
                     if resp.status_code < 400:
                         used_model = model_name
+                        self._active_model = model_name
                         break
 
                     last_error = f"Gemini API error (HTTP {resp.status_code}): {resp.text[:300]}"

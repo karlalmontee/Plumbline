@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   createApiClient,
   PlumblineApiError,
@@ -26,6 +26,60 @@ interface ErrorState {
   code: string;
   message: string;
   requestId?: string;
+}
+
+interface AskSessionEntry {
+  question: string;
+  revisionId: number;
+  answer: AskResponse;
+}
+
+interface PersistedAskState {
+  revisionInput: string;
+  question: string;
+  answer: AskResponse | null;
+  selectedCitation: VerifiedCitationResponse | null;
+  history: AskSessionEntry[];
+}
+
+const ASK_SESSION_STORAGE_KEY = "plumbline_ask_session_v1";
+const MAX_SESSION_HISTORY = 6;
+
+function loadPersistedAskState(): PersistedAskState | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(ASK_SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PersistedAskState>;
+    if (!parsed || typeof parsed !== "object") return null;
+    return {
+      revisionInput: typeof parsed.revisionInput === "string" ? parsed.revisionInput : "1",
+      question: typeof parsed.question === "string" ? parsed.question : "",
+      answer: parsed.answer ?? null,
+      selectedCitation: parsed.selectedCitation ?? null,
+      history: Array.isArray(parsed.history) ? parsed.history.slice(0, MAX_SESSION_HISTORY) : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+function savePersistedAskState(state: PersistedAskState): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(ASK_SESSION_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage quota / private-browsing errors
+  }
+}
+
+function clearPersistedAskState(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(ASK_SESSION_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 const SAMPLE_QUESTIONS = [
@@ -137,18 +191,25 @@ export function AskWorkspace() {
   const searchParams = useSearchParams();
   const client = useMemo(() => createApiClient(), []);
 
-  const initialRev = searchParams.get("revision") ?? "1";
-  const initialQuestion = searchParams.get("q") ?? "";
-  const [revisionInput, setRevisionInput] = useState(initialRev);
-  const [question, setQuestion] = useState(initialQuestion);
+  const urlRevision = searchParams.get("revision");
+  const urlQuestion = searchParams.get("q");
+  const [revisionInput, setRevisionInput] = useState(urlRevision ?? "1");
+  const [question, setQuestion] = useState(urlQuestion ?? "");
   const [overview, setOverview] = useState<RevisionOverviewResponse | null>(null);
 
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<ErrorState | null>(null);
   const [answer, setAnswer] = useState<AskResponse | null>(null);
+  const [history, setHistory] = useState<AskSessionEntry[]>([]);
+  const [hydrated, setHydrated] = useState(false);
 
   // Selected citation for Code Viewer
   const [selectedCitation, setSelectedCitation] = useState<VerifiedCitationResponse | null>(null);
+
+  // Selected suggested follow-up confirmation banner
+  const [selectedFollowUp, setSelectedFollowUp] = useState<string | null>(null);
+  const formRef = useRef<HTMLElement | null>(null);
+  const questionInputRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Unverified claims are collapsed by default
   const [showUnverified, setShowUnverified] = useState(false);
@@ -157,6 +218,43 @@ export function AskWorkspace() {
   const [traceOpen, setTraceOpen] = useState(false);
   const [retrievalOpen, setRetrievalOpen] = useState(false);
   const [demoOn, setDemoOn] = useState(false);
+
+  // Hydrate persisted Ask session across page navigation so answers are never lost
+  useEffect(() => {
+    const saved = loadPersistedAskState();
+    if (saved) {
+      if (!urlRevision && saved.revisionInput) {
+        setRevisionInput(saved.revisionInput);
+      }
+      if (!urlQuestion && saved.question) {
+        setQuestion(saved.question);
+      }
+      if (saved.answer) {
+        setAnswer(saved.answer);
+      }
+      if (saved.selectedCitation) {
+        setSelectedCitation(saved.selectedCitation);
+      }
+      if (saved.history.length > 0) {
+        setHistory(saved.history);
+      }
+    }
+    setHydrated(true);
+    // Only hydrate once on initial mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Persist Ask session state whenever answers or inputs change
+  useEffect(() => {
+    if (!hydrated) return;
+    savePersistedAskState({
+      revisionInput,
+      question,
+      answer,
+      selectedCitation,
+      history,
+    });
+  }, [hydrated, revisionInput, question, answer, selectedCitation, history]);
 
   useEffect(() => {
     const sync = () => setDemoOn(isDemoModeEnabled());
@@ -190,9 +288,8 @@ export function AskWorkspace() {
     };
   }, [client, revisionInput]);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const revId = Number.parseInt(revisionInput.trim(), 10);
+  const runInvestigation = async (revRaw: string, questionRaw: string) => {
+    const revId = Number.parseInt(revRaw.trim(), 10);
     if (!Number.isFinite(revId) || revId < 1) {
       setError({
         code: "INVALID_REVISION",
@@ -200,7 +297,7 @@ export function AskWorkspace() {
       });
       return;
     }
-    const trimmedQ = question.trim();
+    const trimmedQ = questionRaw.trim();
     if (!trimmedQ) {
       setError({
         code: "EMPTY_QUESTION",
@@ -212,6 +309,7 @@ export function AskWorkspace() {
     setAsking(true);
     setError(null);
     setShowUnverified(false);
+    setSelectedFollowUp(null);
 
     try {
       const res = await client.askRevision(revId, { question: trimmedQ });
@@ -222,6 +320,19 @@ export function AskWorkspace() {
         res.claims.flatMap((c) => c.citations)[0] ??
         null;
       setSelectedCitation(firstValid);
+      setHistory((prev) => {
+        const deduped = prev.filter(
+          (item) =>
+            !(
+              item.revisionId === revId &&
+              item.question.trim().toLowerCase() === trimmedQ.toLowerCase()
+            ),
+        );
+        return [{ question: trimmedQ, revisionId: revId, answer: res }, ...deduped].slice(
+          0,
+          MAX_SESSION_HISTORY,
+        );
+      });
     } catch (err: unknown) {
       if (err instanceof PlumblineApiError) {
         setError({
@@ -241,6 +352,44 @@ export function AskWorkspace() {
     } finally {
       setAsking(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    await runInvestigation(revisionInput, question);
+  };
+
+  const handleSelectFollowUp = (followUpQuestion: string) => {
+    setQuestion(followUpQuestion);
+    setSelectedFollowUp(followUpQuestion);
+    setError(null);
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    window.setTimeout(() => {
+      questionInputRef.current?.focus();
+    }, 250);
+  };
+
+  const handleSelectHistoryEntry = (entry: AskSessionEntry) => {
+    setRevisionInput(String(entry.revisionId));
+    setQuestion(entry.question);
+    setAnswer(entry.answer);
+    setSelectedFollowUp(null);
+    setError(null);
+    const firstValid =
+      entry.answer.claims.flatMap((c) => c.citations).find((cit) => cit.valid) ??
+      entry.answer.claims.flatMap((c) => c.citations)[0] ??
+      null;
+    setSelectedCitation(firstValid);
+  };
+
+  const handleClearSession = () => {
+    setAnswer(null);
+    setSelectedCitation(null);
+    setSelectedFollowUp(null);
+    setHistory([]);
+    setQuestion("");
+    setError(null);
+    clearPersistedAskState();
   };
 
   const partitioned = answer ? partitionClaims(answer.claims) : null;
@@ -275,7 +424,42 @@ export function AskWorkspace() {
       </section>
 
       {/* Ask Form */}
-      <section className="rounded-lg border border-zinc-200 bg-white p-6">
+      <section ref={formRef} className="rounded-lg border border-zinc-200 bg-white p-6">
+        {selectedFollowUp && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#b84a27]/40 bg-[#faf4f0] px-4 py-3 text-xs text-stone-900"
+          >
+            <div className="min-w-0 flex-1">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-[#b84a27]">
+                Follow-Up Question Selected
+              </p>
+              <p className="mt-0.5 text-xs text-stone-700">
+                Loaded into the question box below. Review or edit it, then click{" "}
+                <span className="font-medium text-stone-950">Investigate Now</span> to proceed.
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                disabled={asking}
+                onClick={() => void runInvestigation(revisionInput, question)}
+                className="rounded-md bg-[#b84a27] px-3.5 py-1.5 font-mono text-[11px] font-medium text-white transition-colors hover:bg-[#9c3d1f] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {asking ? "Investigating..." : "Investigate Now"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedFollowUp(null)}
+                className="rounded border border-stone-300 bg-white px-2.5 py-1.5 font-mono text-[11px] text-stone-700 transition-colors hover:border-stone-900"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-12">
             <div className="sm:col-span-3">
@@ -301,13 +485,24 @@ export function AskWorkspace() {
                 Architectural Question
               </label>
               <textarea
+                ref={questionInputRef}
                 id="ask-question"
                 rows={2}
                 value={question}
-                onChange={(e) => setQuestion(e.target.value)}
+                onChange={(e) => {
+                  setQuestion(e.target.value);
+                  if (selectedFollowUp && e.target.value !== selectedFollowUp) {
+                    setSelectedFollowUp(null);
+                  }
+                }}
                 placeholder="How does request routing dispatch to view functions in this revision?"
                 disabled={asking}
-                className="mt-1.5 w-full resize-y rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-none disabled:bg-zinc-50"
+                className={[
+                  "mt-1.5 w-full resize-y rounded-md border bg-white px-3 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:outline-none disabled:bg-zinc-50",
+                  selectedFollowUp
+                    ? "border-[#b84a27] ring-2 ring-[#b84a27]/15 focus:border-[#b84a27]"
+                    : "border-zinc-300 focus:border-zinc-950",
+                ].join(" ")}
               />
             </div>
           </div>
@@ -321,7 +516,10 @@ export function AskWorkspace() {
                 <button
                   key={sample}
                   type="button"
-                  onClick={() => setQuestion(sample)}
+                  onClick={() => {
+                    setQuestion(sample);
+                    setSelectedFollowUp(null);
+                  }}
                   className="rounded border border-zinc-200 bg-zinc-50 px-2 py-1 text-[11px] text-zinc-600 transition-colors hover:border-zinc-400 hover:bg-white hover:text-zinc-950"
                 >
                   Example {idx + 1}
@@ -338,6 +536,44 @@ export function AskWorkspace() {
             </button>
           </div>
         </form>
+
+        {history.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+              <span className="font-mono text-[10px] uppercase tracking-widest text-zinc-400">
+                Saved in session:
+              </span>
+              {history.map((entry) => {
+                const isActive =
+                  answer?.investigation_id === entry.answer.investigation_id &&
+                  answer?.question === entry.question;
+                return (
+                  <button
+                    key={`${entry.revisionId}-${entry.answer.investigation_id}-${entry.question}`}
+                    type="button"
+                    onClick={() => handleSelectHistoryEntry(entry)}
+                    title={entry.question}
+                    className={[
+                      "max-w-[260px] truncate rounded border px-2.5 py-1 font-mono text-[11px] transition-colors",
+                      isActive
+                        ? "border-zinc-950 bg-zinc-950 text-white"
+                        : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-900 hover:bg-white",
+                    ].join(" ")}
+                  >
+                    Rev #{entry.revisionId} · {entry.question}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={handleClearSession}
+              className="shrink-0 font-mono text-[11px] text-zinc-500 underline-offset-2 hover:text-zinc-950 hover:underline"
+            >
+              Clear saved
+            </button>
+          </div>
+        )}
 
         {error && (
           <div
@@ -519,21 +755,43 @@ export function AskWorkspace() {
             {/* Suggested Follow-Up Questions from Retrieved Symbols */}
             {followUps.length > 0 && (
               <div className="rounded-lg border border-zinc-200 bg-white p-4">
-                <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-400">
-                  Suggested Follow-Up Questions (From Retrieved Symbols)
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-400">
+                    Suggested Follow-Up Questions (From Retrieved Symbols)
+                  </p>
+                  <span className="font-mono text-[10px] text-zinc-400">
+                    Click one to load it into the question box
+                  </span>
+                </div>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {followUps.map((fu) => (
-                    <button
-                      key={fu.question}
-                      type="button"
-                      onClick={() => setQuestion(fu.question)}
-                      className="rounded-md border border-zinc-200 bg-zinc-50/70 p-3 text-left transition-colors hover:border-zinc-950 hover:bg-white"
-                    >
-                      <p className="font-mono text-[11px] font-medium text-zinc-950">{fu.label}</p>
-                      <p className="mt-1 text-xs leading-relaxed text-zinc-600">{fu.question}</p>
-                    </button>
-                  ))}
+                  {followUps.map((fu) => {
+                    const isPicked = selectedFollowUp === fu.question;
+                    return (
+                      <button
+                        key={fu.question}
+                        type="button"
+                        onClick={() => handleSelectFollowUp(fu.question)}
+                        className={[
+                          "rounded-md border p-3 text-left transition-colors",
+                          isPicked
+                            ? "border-[#b84a27] bg-[#faf4f0]"
+                            : "border-zinc-200 bg-zinc-50/70 hover:border-zinc-950 hover:bg-white",
+                        ].join(" ")}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-mono text-[11px] font-medium text-zinc-950">
+                            {fu.label}
+                          </p>
+                          {isPicked && (
+                            <span className="rounded bg-[#b84a27] px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-white">
+                              Selected
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs leading-relaxed text-zinc-600">{fu.question}</p>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
