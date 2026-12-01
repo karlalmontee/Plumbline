@@ -40,12 +40,12 @@ export interface EdgeVisualStyle {
 }
 
 const EDGE_TYPE_COLORS: Record<EdgeTypeValue, { stroke: string; label: string }> = {
-  IMPORTS: { stroke: "#18181b", label: "imports" },
+  IMPORTS: { stroke: "#2c5282", label: "imports" },
   CALLS: { stroke: "#0f766e", label: "calls" },
-  EXTENDS: { stroke: "#9a3412", label: "extends" },
-  DEFINES: { stroke: "#71717a", label: "defines" },
-  REFERENCES: { stroke: "#3f3f46", label: "references" },
-  ROUTES_TO: { stroke: "#1d4ed8", label: "routes_to" },
+  EXTENDS: { stroke: "#b84a27", label: "extends" },
+  DEFINES: { stroke: "#a8a29e", label: "defines" },
+  REFERENCES: { stroke: "#a39e93", label: "references" },
+  ROUTES_TO: { stroke: "#4338ca", label: "routes_to" },
   CO_CHANGES_WITH: { stroke: "#7e22ce", label: "co_changes_with" },
 };
 
@@ -53,10 +53,10 @@ const ORIGIN_STYLES: Record<
   EdgeOriginValue,
   { strokeWidth: number; strokeDasharray?: string; opacity: number; label: string }
 > = {
-  parser: { strokeWidth: 1.5, opacity: 0.9, label: "parser" },
-  resolver: { strokeWidth: 2, opacity: 1, label: "resolver" },
-  heuristic: { strokeWidth: 1.5, strokeDasharray: "6 4", opacity: 0.85, label: "heuristic" },
-  history: { strokeWidth: 1.5, strokeDasharray: "2 4", opacity: 0.8, label: "history" },
+  parser: { strokeWidth: 1.4, opacity: 0.65, label: "parser" },
+  resolver: { strokeWidth: 1.75, opacity: 0.78, label: "resolver" },
+  heuristic: { strokeWidth: 1.25, strokeDasharray: "5 4", opacity: 0.48, label: "heuristic" },
+  history: { strokeWidth: 1.25, strokeDasharray: "2 4", opacity: 0.55, label: "history" },
 };
 
 export function getEdgeVisualStyle(

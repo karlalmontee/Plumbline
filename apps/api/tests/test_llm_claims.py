@@ -271,3 +271,35 @@ def test_gemini_provider_reads_model_env(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setenv("GEMINI_MODEL", "   ")
     fallback_provider = GeminiLLMProvider(api_key="test-gemini-key")
     assert fallback_provider.model_name == DEFAULT_GEMINI_MODEL
+
+
+def test_gemini_provider_retries_and_falls_back_on_503() -> None:
+    seen_urls: list[str] = []
+
+    def _handler(request: httpx.Request) -> httpx.Response:
+        seen_urls.append(str(request.url))
+        if "gemini-3.8-flash" in str(request.url):
+            return httpx.Response(503, text='{"error":{"code":503,"status":"UNAVAILABLE"}}')
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [{"content": {"parts": [{"text": "fallback ok"}]}}],
+                "usageMetadata": {"promptTokenCount": 12, "candidatesTokenCount": 4},
+            },
+        )
+
+    transport = httpx.MockTransport(_handler)
+    with httpx.Client(transport=transport) as client:
+        provider = GeminiLLMProvider(
+            api_key="test-gemini-key",
+            model="gemini-3.8-flash",
+            fallback_models=("gemini-3.5-flash-lite",),
+            max_retries=1,
+            retry_backoff_seconds=0.0,
+            client=client,
+        )
+        resp = provider.generate([Message(role="user", content="hello")])
+
+    assert resp.content == "fallback ok"
+    assert resp.model == "gemini-3.5-flash-lite"
+    assert len(seen_urls) == 3  # 2 attempts on primary + 1 on fallback

@@ -42,6 +42,8 @@ type ViewMode = "canvas" | "list" | "split";
 interface PlumblineNodeData extends Record<string, unknown> {
   explorerNode: ExplorerNode;
   selected: boolean;
+  neighbor: boolean;
+  dimmed: boolean;
 }
 
 type PlumblineFlowNode = Node<PlumblineNodeData, "plumblineNode">;
@@ -51,24 +53,31 @@ function PlumblineNodeCard({ data }: NodeProps<PlumblineFlowNode>) {
   return (
     <div
       className={[
-        "w-56 rounded-md border px-3 py-2 text-left transition-colors",
+        "w-56 rounded-md border px-3 py-2 text-left transition-all",
         data.selected
-          ? "border-zinc-950 bg-zinc-950 text-white"
-          : n.isCluster
-            ? "border-zinc-400 border-dashed bg-zinc-50 text-zinc-950 hover:border-zinc-900"
-            : "border-zinc-300 bg-white text-zinc-950 hover:border-zinc-900",
+          ? "border-[#b84a27] bg-[#1c1917] text-[#f7f5f0] ring-2 ring-[#b84a27]/25"
+          : data.neighbor
+            ? "border-[#b84a27]/60 bg-white text-zinc-950 shadow-sm"
+            : n.isCluster
+              ? "border-stone-400 border-dashed bg-[#f7f5f0] text-zinc-950 hover:border-zinc-900"
+              : "border-stone-300 bg-white text-zinc-950 hover:border-zinc-900",
+        data.dimmed ? "opacity-35" : "opacity-100",
       ].join(" ")}
     >
       <Handle
         type="target"
         position={Position.Left}
-        className="!h-1.5 !w-1.5 !border-0 !bg-zinc-400"
+        className={
+          data.selected
+            ? "!h-2 !w-2 !border-0 !bg-[#b84a27]"
+            : "!h-1.5 !w-1.5 !border-0 !bg-stone-400"
+        }
       />
       <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-        <span className={data.selected ? "text-zinc-300" : "text-zinc-400"}>
+        <span className={data.selected ? "text-stone-300" : "text-stone-400"}>
           {n.isCluster ? "cluster" : (n.kind ?? n.level)}
         </span>
-        <span className={data.selected ? "tabular-nums text-zinc-300" : "tabular-nums text-zinc-500"}>
+        <span className={data.selected ? "tabular-nums text-stone-300" : "tabular-nums text-stone-500"}>
           {n.fan_in} in · {n.fan_out} out
         </span>
       </div>
@@ -78,7 +87,7 @@ function PlumblineNodeCard({ data }: NodeProps<PlumblineFlowNode>) {
       <p
         className={[
           "mt-0.5 truncate font-mono text-[10px]",
-          data.selected ? "text-zinc-400" : "text-zinc-500",
+          data.selected ? "text-stone-400" : "text-stone-500",
         ].join(" ")}
       >
         {n.directory}
@@ -86,7 +95,11 @@ function PlumblineNodeCard({ data }: NodeProps<PlumblineFlowNode>) {
       <Handle
         type="source"
         position={Position.Right}
-        className="!h-1.5 !w-1.5 !border-0 !bg-zinc-400"
+        className={
+          data.selected
+            ? "!h-2 !w-2 !border-0 !bg-[#b84a27]"
+            : "!h-1.5 !w-1.5 !border-0 !bg-stone-400"
+        }
       />
     </div>
   );
@@ -205,46 +218,121 @@ function GraphExplorerInner() {
     return buildExplorerGraph(graph.nodes, graph.edges, filters, collapsedDirs, nodeCap);
   }, [graph, filters, collapsedDirs, nodeCap]);
 
+  const connectedNodeIds = useMemo(() => {
+    if (!processed || !selectedNodeId) return null;
+    const set = new Set<string>([selectedNodeId]);
+    for (const e of processed.edges) {
+      if (e.source === selectedNodeId) set.add(e.target);
+      if (e.target === selectedNodeId) set.add(e.source);
+    }
+    return set;
+  }, [processed, selectedNodeId]);
+
   const flowNodes: PlumblineFlowNode[] = useMemo(() => {
     if (!processed) return [];
     const positions = computeDeterministicLayout(processed.nodes);
-    return processed.nodes.map((n) => ({
-      id: n.id,
-      type: "plumblineNode",
-      position: positions[n.id] ?? { x: 0, y: 0 },
-      data: {
-        explorerNode: n,
-        selected: n.id === selectedNodeId,
-      },
-    }));
-  }, [processed, selectedNodeId]);
+    return processed.nodes.map((n) => {
+      const isSelected = n.id === selectedNodeId;
+      const isNeighbor = Boolean(connectedNodeIds && !isSelected && connectedNodeIds.has(n.id));
+      const isDimmed = Boolean(connectedNodeIds && !connectedNodeIds.has(n.id));
+      return {
+        id: n.id,
+        type: "plumblineNode",
+        position: positions[n.id] ?? { x: 0, y: 0 },
+        data: {
+          explorerNode: n,
+          selected: isSelected,
+          neighbor: isNeighbor,
+          dimmed: isDimmed,
+        },
+      };
+    });
+  }, [processed, selectedNodeId, connectedNodeIds]);
 
   const flowEdges: Edge[] = useMemo(() => {
     if (!processed) return [];
+    const isDense = processed.edges.length > 18;
     return processed.edges.map((e) => {
       const style = getEdgeVisualStyle(e.edge_type, e.origin);
+      const isOutgoing = Boolean(selectedNodeId && e.source === selectedNodeId);
+      const isIncoming = Boolean(selectedNodeId && e.target === selectedNodeId);
+      const isConnected = isOutgoing || isIncoming;
+
+      if (selectedNodeId) {
+        if (isConnected) {
+          const highlightStroke = isOutgoing ? "#b84a27" : "#2c5282";
+          return {
+            id: `${e.id}-${e.source}-${e.target}`,
+            source: e.source,
+            target: e.target,
+            zIndex: 10,
+            label: style.typeLabel,
+            labelStyle: {
+              fontSize: 10,
+              fontWeight: 500,
+              fill: highlightStroke,
+              fontFamily: "var(--font-mono)",
+            },
+            labelBgStyle: { fill: "#faf8f4", fillOpacity: 0.94 },
+            labelBgPadding: [4, 2] as [number, number],
+            style: {
+              stroke: highlightStroke,
+              strokeWidth: 2.1,
+              strokeDasharray: style.strokeDasharray,
+              opacity: 1,
+            },
+            markerEnd: {
+              type: MarkerType.ArrowClosed,
+              color: highlightStroke,
+              width: 14,
+              height: 14,
+            },
+          };
+        }
+
+        return {
+          id: `${e.id}-${e.source}-${e.target}`,
+          source: e.source,
+          target: e.target,
+          zIndex: 0,
+          style: {
+            stroke: style.stroke,
+            strokeWidth: 1,
+            strokeDasharray: style.strokeDasharray,
+            opacity: 0.08,
+          },
+        };
+      }
+
+      const baseOpacity =
+        isDense && e.edge_type === "REFERENCES"
+          ? Math.min(style.opacity, 0.28)
+          : isDense
+            ? Math.min(style.opacity, 0.55)
+            : style.opacity;
+
       return {
         id: `${e.id}-${e.source}-${e.target}`,
         source: e.source,
         target: e.target,
-        label: style.typeLabel,
-        labelStyle: { fontSize: 10, fill: "#52525b", fontFamily: "var(--font-mono)" },
-        labelBgStyle: { fill: "#ffffff", fillOpacity: 0.9 },
+        label: isDense ? undefined : style.typeLabel,
+        labelStyle: { fontSize: 10, fill: "#57534e", fontFamily: "var(--font-mono)" },
+        labelBgStyle: { fill: "#faf8f4", fillOpacity: 0.92 },
         style: {
           stroke: style.stroke,
-          strokeWidth: style.strokeWidth,
+          strokeWidth: isDense && e.edge_type === "REFERENCES" ? 1.1 : style.strokeWidth,
           strokeDasharray: style.strokeDasharray,
-          opacity: style.opacity,
+          opacity: baseOpacity,
         },
         markerEnd: {
           type: MarkerType.ArrowClosed,
           color: style.stroke,
-          width: 14,
-          height: 14,
+          width: 12,
+          height: 12,
         },
       };
     });
-  }, [processed]);
+  }, [processed, selectedNodeId]);
 
   const depListEntries = useMemo(
     () => (processed ? buildDependencyList(processed.nodes, processed.edges) : []),
@@ -563,36 +651,36 @@ function GraphExplorerInner() {
       </section>
 
       {/* Edge Style Legend */}
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-white px-4 py-2.5 font-mono text-[11px] text-zinc-600">
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stone-200 bg-white px-4 py-2.5 font-mono text-[11px] text-stone-600">
         <div className="flex flex-wrap items-center gap-4">
-          <span className="text-[10px] uppercase tracking-widest text-zinc-400">Type:</span>
+          <span className="text-[10px] uppercase tracking-widest text-stone-400">Type:</span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 bg-zinc-900" /> IMPORTS
+            <span className="inline-block h-0.5 w-4 bg-[#2c5282]" /> IMPORTS
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 bg-teal-700" /> CALLS
+            <span className="inline-block h-0.5 w-4 bg-[#0f766e]" /> CALLS
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 bg-amber-900" /> EXTENDS
+            <span className="inline-block h-0.5 w-4 bg-[#b84a27]" /> EXTENDS
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 bg-blue-700" /> ROUTES_TO
+            <span className="inline-block h-0.5 w-4 bg-[#a39e93]" /> REFERENCES
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 bg-purple-700" /> CO_CHANGES_WITH
+            <span className="inline-block h-0.5 w-4 bg-[#4338ca]" /> ROUTES_TO
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-0.5 w-4 bg-[#7e22ce]" /> CO_CHANGES_WITH
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-4">
-          <span className="text-[10px] uppercase tracking-widest text-zinc-400">Origin:</span>
+          <span className="text-[10px] uppercase tracking-widest text-stone-400">Selected:</span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block w-5 border-t-2 border-zinc-900" /> resolver/parser
+            <span className="inline-block h-0.5 w-4 bg-[#b84a27]" /> outgoing
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block w-5 border-t-2 border-dashed border-zinc-700" /> heuristic
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block w-5 border-t-2 border-dotted border-purple-700" /> history
+            <span className="inline-block h-0.5 w-4 bg-[#2c5282]" /> incoming
           </span>
         </div>
       </section>
@@ -634,19 +722,20 @@ function GraphExplorerInner() {
                   nodeCount={processed.nodes.length}
                   edgeCount={processed.edges.length}
                 />
-                <div className="h-[34rem] w-full bg-zinc-50/40">
+                <div className="h-[34rem] w-full bg-[#faf8f4]">
                   <ReactFlow
                     nodes={flowNodes}
                     edges={flowEdges}
                     nodeTypes={NODE_TYPES}
                     onNodeClick={(_evt, n) => setSelectedNodeId(n.id)}
+                    onPaneClick={() => setSelectedNodeId(null)}
                     fitView
                     fitViewOptions={{ padding: 0.2 }}
                     minZoom={0.2}
                     maxZoom={2}
                     proOptions={{ hideAttribution: true }}
                   >
-                    <Background color="#e4e4e7" gap={20} size={1} />
+                    <Background color="#d6d3cb" gap={20} size={1} />
                   </ReactFlow>
                 </div>
               </div>

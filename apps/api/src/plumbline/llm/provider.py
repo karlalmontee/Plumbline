@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol, runtime_checkable
@@ -14,6 +15,12 @@ from plumbline.llm.claims import StructuredAnswer, parse_structured_answer
 MessageRole = Literal["system", "user", "assistant", "tool"]
 
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+DEFAULT_GEMINI_FALLBACK_MODELS: tuple[str, ...] = (
+    "gemini-3.5-flash-lite",
+    "gemini-2.5-flash-lite",
+)
+_RETRYABLE_STATUS_CODES = frozenset({429, 500, 502, 503, 504})
+_FALLBACK_STATUS_CODES = frozenset({404, 429, 500, 502, 503, 504})
 _GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 
 
@@ -153,6 +160,9 @@ class GeminiLLMProvider:
         *,
         api_key: str | None = None,
         model: str | None = None,
+        fallback_models: Sequence[str] | None = None,
+        max_retries: int = 2,
+        retry_backoff_seconds: float | None = None,
         timeout_seconds: float = 60.0,
         client: httpx.Client | None = None,
     ) -> None:
@@ -164,8 +174,25 @@ class GeminiLLMProvider:
         resolved_model = (
             model if model is not None else os.environ.get("GEMINI_MODEL", "")
         ).strip() or DEFAULT_GEMINI_MODEL
+        if fallback_models is not None:
+            raw_fallbacks = list(fallback_models)
+        else:
+            env_fallbacks = os.environ.get("GEMINI_FALLBACK_MODELS", "").strip()
+            if env_fallbacks:
+                raw_fallbacks = [m.strip() for m in env_fallbacks.split(",") if m.strip()]
+            else:
+                raw_fallbacks = list(DEFAULT_GEMINI_FALLBACK_MODELS)
         self._api_key = resolved_key.strip()
         self._model = resolved_model
+        self._fallback_models = tuple(
+            m for m in dict.fromkeys(raw_fallbacks) if m and m != resolved_model
+        )
+        self._max_retries = max(0, max_retries)
+        self._retry_backoff_seconds = (
+            retry_backoff_seconds
+            if retry_backoff_seconds is not None
+            else (0.0 if client is not None else 1.0)
+        )
         self._timeout = timeout_seconds
         self._client = client
 
@@ -244,7 +271,6 @@ class GeminiLLMProvider:
         json_mode: bool = False,
         temperature: float = 0.0,
     ) -> LLMResponse:
-        url = f"{_GEMINI_API_BASE}/{self._model}:generateContent"
         headers = {
             "Content-Type": "application/json",
             "x-goog-api-key": self._api_key,
@@ -256,18 +282,52 @@ class GeminiLLMProvider:
             temperature=temperature,
         )
 
+        candidate_models = (self._model, *self._fallback_models)
         owns_client = self._client is None
         client = self._client if self._client is not None else httpx.Client(timeout=self._timeout)
+        last_error: str | None = None
+        used_model = self._model
+        resp: httpx.Response | None = None
+
         try:
-            resp = client.post(url, headers=headers, json=payload)
-        except httpx.HTTPError as exc:
-            raise LLMProviderError(f"Gemini request failed: {exc}") from exc
+            for model_name in candidate_models:
+                url = f"{_GEMINI_API_BASE}/{model_name}:generateContent"
+                for attempt in range(self._max_retries + 1):
+                    try:
+                        resp = client.post(url, headers=headers, json=payload)
+                    except httpx.HTTPError as exc:
+                        last_error = f"Gemini request failed: {exc}"
+                        if attempt < self._max_retries:
+                            if self._retry_backoff_seconds > 0:
+                                time.sleep(self._retry_backoff_seconds * (2**attempt))
+                            continue
+                        resp = None
+                        break
+
+                    if resp.status_code < 400:
+                        used_model = model_name
+                        break
+
+                    last_error = (
+                        f"Gemini API error (HTTP {resp.status_code}): {resp.text[:300]}"
+                    )
+                    if resp.status_code in _RETRYABLE_STATUS_CODES and attempt < self._max_retries:
+                        if self._retry_backoff_seconds > 0:
+                            time.sleep(self._retry_backoff_seconds * (2**attempt))
+                        continue
+                    break
+
+                if resp is not None and resp.status_code < 400:
+                    break
+                if resp is not None and resp.status_code not in _FALLBACK_STATUS_CODES:
+                    msg = last_error or f"Gemini API error (HTTP {resp.status_code})"
+                    raise LLMProviderError(msg)
         finally:
             if owns_client:
                 client.close()
 
-        if resp.status_code >= 400:
-            raise LLMProviderError(f"Gemini API error (HTTP {resp.status_code}): {resp.text[:300]}")
+        if resp is None or resp.status_code >= 400:
+            raise LLMProviderError(last_error or "Gemini API request failed.")
 
         data: dict[str, Any] = resp.json()
         candidates = data.get("candidates") or []
@@ -296,7 +356,7 @@ class GeminiLLMProvider:
         return LLMResponse(
             content=content,
             tool_calls=tuple(tool_calls),
-            model=self._model,
+            model=used_model,
             prompt_tokens=int(usage.get("promptTokenCount", 0)),
             completion_tokens=int(usage.get("candidatesTokenCount", 0)),
             raw_response=data,
