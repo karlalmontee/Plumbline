@@ -68,16 +68,19 @@ def _valid_answer_payload() -> dict[str, Any]:
 
 def test_mock_provider_validates_fact_inference_and_not_found_claims() -> None:
     payload = _valid_answer_payload()
-    not_found_payload = {
+    empty_citations: list[dict[str, Any]] = []
+    empty_identifiers: list[str] = []
+    empty_edges: list[dict[str, Any]] = []
+    not_found_payload: dict[str, Any] = {
         "answer_summary": "No GraphQL engine was found in the indexed revision.",
         "claims": [
             {
                 "id": "nf1",
                 "text": "The indexed repository contains no GraphQL schema or resolver.",
                 "kind": "not_found",
-                "citations": [],
-                "identifiers": [],
-                "edge_claims": [],
+                "citations": empty_citations,
+                "identifiers": empty_identifiers,
+                "edge_claims": empty_edges,
             }
         ],
         "searched": ["graphql", "GraphQLSchema"],
@@ -126,8 +129,9 @@ def test_invalid_model_output_is_rejected_not_repaired_silently(bad_output: str)
 def test_claim_schema_rejects_semantic_contract_violations() -> None:
     # Fact without citations
     fact_no_cite = _valid_answer_payload()
+    no_citations: list[dict[str, Any]] = []
     fact_no_cite["claims"] = [
-        {"id": "c1", "text": "Unbacked fact", "kind": "fact", "citations": []}
+        {"id": "c1", "text": "Unbacked fact", "kind": "fact", "citations": no_citations}
     ]
     with pytest.raises(InvalidModelOutputError, match="fact claims must include"):
         parse_structured_answer(json.dumps(fact_no_cite))

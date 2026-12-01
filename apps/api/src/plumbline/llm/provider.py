@@ -308,9 +308,7 @@ class GeminiLLMProvider:
                         used_model = model_name
                         break
 
-                    last_error = (
-                        f"Gemini API error (HTTP {resp.status_code}): {resp.text[:300]}"
-                    )
+                    last_error = f"Gemini API error (HTTP {resp.status_code}): {resp.text[:300]}"
                     if resp.status_code in _RETRYABLE_STATUS_CODES and attempt < self._max_retries:
                         if self._retry_backoff_seconds > 0:
                             time.sleep(self._retry_backoff_seconds * (2**attempt))
