@@ -13,29 +13,95 @@ import {
   buildFollowUpQuestionsFromImpact,
   getImpactTierSections,
 } from "@/lib/impact-health-helpers";
+import { clearSessionState, readSessionState, writeSessionState } from "@/lib/session-storage";
 import { shortSha } from "@/lib/workspace-helpers";
 
 type TargetMode = "symbol" | "path";
+
+interface ImpactSessionEntry {
+  revisionId: number;
+  targetMode: TargetMode;
+  targetValue: string;
+  depth: number;
+  impact: ImpactResponse;
+}
+
+interface PersistedImpactState {
+  revisionInput: string;
+  targetMode: TargetMode;
+  targetValue: string;
+  depth: number;
+  impact: ImpactResponse | null;
+  history: ImpactSessionEntry[];
+}
+
+const IMPACT_SESSION_KEY = "plumbline_impact_session_v1";
+const MAX_IMPACT_HISTORY = 6;
 
 export function ImpactWorkspace() {
   const searchParams = useSearchParams();
   const client = useMemo(() => createApiClient(), []);
 
-  const initialRev = searchParams.get("revision") ?? "1";
-  const initialSymbol = searchParams.get("symbol") ?? "";
-  const initialPath = searchParams.get("path") ?? "";
+  const urlRev = searchParams.get("revision");
+  const urlSymbol = searchParams.get("symbol");
+  const urlPath = searchParams.get("path");
 
-  const [revisionInput, setRevisionInput] = useState(initialRev);
+  const [revisionInput, setRevisionInput] = useState(urlRev ?? "1");
   const [targetMode, setTargetMode] = useState<TargetMode>(
-    initialPath && !initialSymbol ? "path" : "symbol",
+    urlPath && !urlSymbol ? "path" : "symbol",
   );
-  const [targetValue, setTargetValue] = useState(initialSymbol || initialPath);
+  const [targetValue, setTargetValue] = useState(urlSymbol ?? urlPath ?? "");
   const [depth, setDepth] = useState<number>(2);
 
   const [overview, setOverview] = useState<RevisionOverviewResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<{ code: string; message: string } | null>(null);
   const [impact, setImpact] = useState<ImpactResponse | null>(null);
+  const [history, setHistory] = useState<ImpactSessionEntry[]>([]);
+  const [hydrated, setHydrated] = useState(false);
+
+  // Hydrate saved Impact activity on mount unless URL params explicitly override
+  useEffect(() => {
+    const saved = readSessionState<Partial<PersistedImpactState>>(IMPACT_SESSION_KEY);
+    if (saved && typeof saved === "object") {
+      if (!urlRev && typeof saved.revisionInput === "string" && saved.revisionInput) {
+        setRevisionInput(saved.revisionInput);
+      }
+      if (!urlSymbol && !urlPath) {
+        if (saved.targetMode === "symbol" || saved.targetMode === "path") {
+          setTargetMode(saved.targetMode);
+        }
+        if (typeof saved.targetValue === "string") {
+          setTargetValue(saved.targetValue);
+        }
+      }
+      if (typeof saved.depth === "number" && saved.depth >= 1 && saved.depth <= 6) {
+        setDepth(saved.depth);
+      }
+      if (saved.impact) {
+        setImpact(saved.impact);
+      }
+      if (Array.isArray(saved.history) && saved.history.length > 0) {
+        setHistory(saved.history.slice(0, MAX_IMPACT_HISTORY));
+      }
+    }
+    setHydrated(true);
+    // Hydrate once on initial mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Persist Impact state whenever inputs or results change
+  useEffect(() => {
+    if (!hydrated) return;
+    writeSessionState<PersistedImpactState>(IMPACT_SESSION_KEY, {
+      revisionInput,
+      targetMode,
+      targetValue,
+      depth,
+      impact,
+      history,
+    });
+  }, [hydrated, revisionInput, targetMode, targetValue, depth, impact, history]);
 
   useEffect(() => {
     const revId = Number.parseInt(revisionInput.trim(), 10);
@@ -85,6 +151,21 @@ export function ImpactWorkspace() {
           : { path: trimmed, depth };
       const res = await client.analyzeImpact(revId, payload);
       setImpact(res);
+      setHistory((prev) => {
+        const deduped = prev.filter(
+          (item) =>
+            !(
+              item.revisionId === revId &&
+              item.targetMode === targetMode &&
+              item.targetValue === trimmed &&
+              item.depth === depth
+            ),
+        );
+        return [
+          { revisionId: revId, targetMode, targetValue: trimmed, depth, impact: res },
+          ...deduped,
+        ].slice(0, MAX_IMPACT_HISTORY);
+      });
     } catch (err: unknown) {
       setImpact(null);
       if (err instanceof PlumblineApiError) {
@@ -262,6 +343,59 @@ export function ImpactWorkspace() {
             </button>
           </div>
         </form>
+
+        {history.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+              <span className="font-mono text-[10px] uppercase tracking-widest text-zinc-400">
+                Saved in session:
+              </span>
+              {history.map((entry) => {
+                const isActive =
+                  impact?.revision_id === entry.revisionId &&
+                  targetMode === entry.targetMode &&
+                  targetValue === entry.targetValue &&
+                  depth === entry.depth;
+                return (
+                  <button
+                    key={`${entry.revisionId}-${entry.targetMode}-${entry.targetValue}-${entry.depth}`}
+                    type="button"
+                    onClick={() => {
+                      setRevisionInput(String(entry.revisionId));
+                      setTargetMode(entry.targetMode);
+                      setTargetValue(entry.targetValue);
+                      setDepth(entry.depth);
+                      setImpact(entry.impact);
+                      setError(null);
+                    }}
+                    title={`${entry.targetValue} (${entry.depth} hops)`}
+                    className={[
+                      "max-w-[260px] truncate rounded border px-2.5 py-1 font-mono text-[11px] transition-colors",
+                      isActive
+                        ? "border-zinc-950 bg-zinc-950 text-white"
+                        : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-900 hover:bg-white",
+                    ].join(" ")}
+                  >
+                    Rev #{entry.revisionId} · {entry.targetValue} ({entry.depth}h)
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setImpact(null);
+                setHistory([]);
+                setTargetValue("");
+                setError(null);
+                clearSessionState(IMPACT_SESSION_KEY);
+              }}
+              className="shrink-0 font-mono text-[11px] text-zinc-500 underline-offset-2 hover:text-zinc-950 hover:underline"
+            >
+              Clear saved
+            </button>
+          </div>
+        )}
 
         {error && (
           <div

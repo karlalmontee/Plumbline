@@ -1,13 +1,31 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   createApiClient,
   PlumblineApiError,
   type RevisionDiffResponse,
 } from "@/lib/api-client";
+import { clearSessionState, readSessionState, writeSessionState } from "@/lib/session-storage";
 import { shortSha } from "@/lib/workspace-helpers";
+
+interface DiffSessionEntry {
+  baseId: number;
+  headId: number;
+  diff: RevisionDiffResponse;
+}
+
+interface PersistedDiffState {
+  baseInput: string;
+  headInput: string;
+  edgeTab: "added" | "removed";
+  diff: RevisionDiffResponse | null;
+  history: DiffSessionEntry[];
+}
+
+const DIFF_SESSION_KEY = "plumbline_diff_session_v1";
+const MAX_DIFF_HISTORY = 6;
 
 function formatSigned(n: number): string {
   if (n > 0) return `+${n}`;
@@ -23,12 +41,53 @@ export function DiffWorkspace() {
   const searchParams = useSearchParams();
   const client = useMemo(() => createApiClient(), []);
 
-  const [baseInput, setBaseInput] = useState(searchParams.get("base") ?? "1");
-  const [headInput, setHeadInput] = useState(searchParams.get("head") ?? "2");
+  const urlBase = searchParams.get("base");
+  const urlHead = searchParams.get("head");
+  const [baseInput, setBaseInput] = useState(urlBase ?? "1");
+  const [headInput, setHeadInput] = useState(urlHead ?? "2");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<{ code: string; message: string } | null>(null);
   const [diff, setDiff] = useState<RevisionDiffResponse | null>(null);
   const [edgeTab, setEdgeTab] = useState<"added" | "removed">("added");
+  const [history, setHistory] = useState<DiffSessionEntry[]>([]);
+  const [hydrated, setHydrated] = useState(false);
+
+  // Hydrate saved Diff activity on mount unless URL params explicitly override
+  useEffect(() => {
+    const saved = readSessionState<Partial<PersistedDiffState>>(DIFF_SESSION_KEY);
+    if (saved && typeof saved === "object") {
+      if (!urlBase && typeof saved.baseInput === "string" && saved.baseInput) {
+        setBaseInput(saved.baseInput);
+      }
+      if (!urlHead && typeof saved.headInput === "string" && saved.headInput) {
+        setHeadInput(saved.headInput);
+      }
+      if (saved.edgeTab === "added" || saved.edgeTab === "removed") {
+        setEdgeTab(saved.edgeTab);
+      }
+      if (saved.diff) {
+        setDiff(saved.diff);
+      }
+      if (Array.isArray(saved.history) && saved.history.length > 0) {
+        setHistory(saved.history.slice(0, MAX_DIFF_HISTORY));
+      }
+    }
+    setHydrated(true);
+    // Hydrate once on initial mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Persist Diff state whenever inputs, tab, or results change
+  useEffect(() => {
+    if (!hydrated) return;
+    writeSessionState<PersistedDiffState>(DIFF_SESSION_KEY, {
+      baseInput,
+      headInput,
+      edgeTab,
+      diff,
+      history,
+    });
+  }, [hydrated, baseInput, headInput, edgeTab, diff, history]);
 
   const handleCompare = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -47,6 +106,12 @@ export function DiffWorkspace() {
     try {
       const res = await client.getRevisionDiff(baseId, headId);
       setDiff(res);
+      setHistory((prev) => {
+        const deduped = prev.filter(
+          (item) => !(item.baseId === baseId && item.headId === headId),
+        );
+        return [{ baseId, headId, diff: res }, ...deduped].slice(0, MAX_DIFF_HISTORY);
+      });
     } catch (err: unknown) {
       setDiff(null);
       if (err instanceof PlumblineApiError) {
@@ -134,6 +199,53 @@ export function DiffWorkspace() {
             {loading ? "Comparing..." : "Compare Revisions"}
           </button>
         </form>
+
+        {history.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+              <span className="font-mono text-[10px] uppercase tracking-widest text-zinc-400">
+                Saved in session:
+              </span>
+              {history.map((entry) => {
+                const isActive =
+                  diff?.base_revision_id === entry.baseId &&
+                  diff?.head_revision_id === entry.headId;
+                return (
+                  <button
+                    key={`${entry.baseId}->${entry.headId}`}
+                    type="button"
+                    onClick={() => {
+                      setBaseInput(String(entry.baseId));
+                      setHeadInput(String(entry.headId));
+                      setDiff(entry.diff);
+                      setError(null);
+                    }}
+                    className={[
+                      "rounded border px-2.5 py-1 font-mono text-[11px] transition-colors",
+                      isActive
+                        ? "border-zinc-950 bg-zinc-950 text-white"
+                        : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-900 hover:bg-white",
+                    ].join(" ")}
+                  >
+                    Rev #{entry.baseId} → #{entry.headId}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setDiff(null);
+                setHistory([]);
+                setError(null);
+                clearSessionState(DIFF_SESSION_KEY);
+              }}
+              className="shrink-0 font-mono text-[11px] text-zinc-500 underline-offset-2 hover:text-zinc-950 hover:underline"
+            >
+              Clear saved
+            </button>
+          </div>
+        )}
 
         {error && (
           <div

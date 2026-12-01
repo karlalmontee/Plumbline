@@ -14,17 +14,29 @@ import {
   computeHotspotModules,
   extractCoChangePairs,
 } from "@/lib/impact-health-helpers";
+import { readSessionState, writeSessionState } from "@/lib/session-storage";
 import { shortSha } from "@/lib/workspace-helpers";
 
 type CouplingSort = "total" | "instability" | "fan_in" | "fan_out";
+
+interface PersistedHealthState {
+  revisionInput: string;
+  activeRevisionId: number;
+  sortBy: CouplingSort;
+  health: RevisionHealthResponse | null;
+  fileGraph: RevisionGraphResponse | null;
+}
+
+const HEALTH_SESSION_KEY = "plumbline_health_session_v1";
 
 export function HealthDashboard() {
   const searchParams = useSearchParams();
   const client = useMemo(() => createApiClient(), []);
 
-  const [revisionInput, setRevisionInput] = useState(searchParams.get("revision") ?? "1");
+  const urlRev = searchParams.get("revision");
+  const [revisionInput, setRevisionInput] = useState(urlRev ?? "1");
   const [activeRevisionId, setActiveRevisionId] = useState<number>(() => {
-    const parsed = Number.parseInt(searchParams.get("revision") ?? "1", 10);
+    const parsed = Number.parseInt(urlRev ?? "1", 10);
     return Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
   });
 
@@ -33,6 +45,7 @@ export function HealthDashboard() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<{ code: string; message: string } | null>(null);
   const [sortBy, setSortBy] = useState<CouplingSort>("total");
+  const [hydrated, setHydrated] = useState(false);
 
   const loadHealth = useCallback(
     async (revId: number) => {
@@ -62,9 +75,52 @@ export function HealthDashboard() {
     [client],
   );
 
+  // Hydrate saved Health dashboard state on mount before deciding whether to fetch
   useEffect(() => {
-    void loadHealth(activeRevisionId);
-  }, [activeRevisionId, loadHealth]);
+    const saved = readSessionState<Partial<PersistedHealthState>>(HEALTH_SESSION_KEY);
+    let restoredRevId = activeRevisionId;
+    let hasMatchingSavedHealth = false;
+
+    if (saved && typeof saved === "object") {
+      if (
+        saved.sortBy === "total" ||
+        saved.sortBy === "instability" ||
+        saved.sortBy === "fan_in" ||
+        saved.sortBy === "fan_out"
+      ) {
+        setSortBy(saved.sortBy);
+      }
+      if (!urlRev && typeof saved.activeRevisionId === "number" && saved.activeRevisionId >= 1) {
+        restoredRevId = saved.activeRevisionId;
+        setActiveRevisionId(saved.activeRevisionId);
+        setRevisionInput(saved.revisionInput || String(saved.activeRevisionId));
+      }
+      if (saved.health && saved.health.revision_id === restoredRevId) {
+        setHealth(saved.health);
+        setFileGraph(saved.fileGraph ?? null);
+        hasMatchingSavedHealth = true;
+      }
+    }
+
+    setHydrated(true);
+    if (!hasMatchingSavedHealth) {
+      void loadHealth(restoredRevId);
+    }
+    // Hydrate once on initial mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Persist Health state whenever revision, sort order, or metrics change
+  useEffect(() => {
+    if (!hydrated) return;
+    writeSessionState<PersistedHealthState>(HEALTH_SESSION_KEY, {
+      revisionInput,
+      activeRevisionId,
+      sortBy,
+      health,
+      fileGraph,
+    });
+  }, [hydrated, revisionInput, activeRevisionId, sortBy, health, fileGraph]);
 
   const hotspots = useMemo(
     () => (health ? computeHotspotModules(health.modules, 10) : []),
@@ -91,6 +147,7 @@ export function HealthDashboard() {
     const parsed = Number.parseInt(revisionInput.trim(), 10);
     if (Number.isFinite(parsed) && parsed >= 1) {
       setActiveRevisionId(parsed);
+      void loadHealth(parsed);
     }
   };
 
