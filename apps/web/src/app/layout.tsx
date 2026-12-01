@@ -10,8 +10,8 @@ export const metadata: Metadata = {
   description:
     "Architecture investigator for unfamiliar repositories. Every claim is verified against a pinned commit SHA.",
   icons: {
-    icon: [{ url: "/plumbline-logo.svg?v=2", type: "image/svg+xml" }],
-    shortcut: ["/plumbline-logo.svg?v=2"],
+    icon: [{ url: "/plumbline-logo.svg?v=3", type: "image/svg+xml" }],
+    shortcut: ["/plumbline-logo.svg?v=3"],
   },
 };
 
@@ -19,7 +19,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     <html lang="en">
       <head>
-        <link rel="icon" href="/plumbline-logo.svg?v=2" type="image/svg+xml" />
+        <link rel="icon" href="/plumbline-logo.svg?v=3" type="image/svg+xml" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
