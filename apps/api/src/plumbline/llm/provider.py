@@ -13,7 +13,7 @@ from plumbline.llm.claims import StructuredAnswer, parse_structured_answer
 
 MessageRole = Literal["system", "user", "assistant", "tool"]
 
-DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 _GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 
 
@@ -142,7 +142,7 @@ class MockLLMProvider:
 
 
 class GeminiLLMProvider:
-    """Free-tier Google Gemini provider over REST (``gemini-2.5-flash`` via AI Studio).
+    """Free-tier Google Gemini provider over REST (``gemini-3.8-flash`` via AI Studio).
 
     Uses ``httpx`` directly with the API key sent in the ``x-goog-api-key`` header (never
     embedded in URLs or logs). Supports both strict JSON mode and native function calling.
@@ -152,7 +152,7 @@ class GeminiLLMProvider:
         self,
         *,
         api_key: str | None = None,
-        model: str = DEFAULT_GEMINI_MODEL,
+        model: str | None = None,
         timeout_seconds: float = 60.0,
         client: httpx.Client | None = None,
     ) -> None:
@@ -161,8 +161,11 @@ class GeminiLLMProvider:
             raise LLMProviderError(
                 "GEMINI_API_KEY is not set. Provide api_key or set the GEMINI_API_KEY env var."
             )
+        resolved_model = (
+            model if model is not None else os.environ.get("GEMINI_MODEL", "")
+        ).strip() or DEFAULT_GEMINI_MODEL
         self._api_key = resolved_key.strip()
-        self._model = model
+        self._model = resolved_model
         self._timeout = timeout_seconds
         self._client = client
 

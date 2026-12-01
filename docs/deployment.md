@@ -25,7 +25,7 @@ Plumbline is split into two independently deployable services:
 | `PLUMBLINE_DB` | `.plumbline/plumbline.db` (`/data/plumbline.db` in Docker, `/tmp/plumbline.db` in `render.yaml`) | No | Path to the SQLite database file (or `:memory:`). |
 | `PLUMBLINE_CORS_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | Yes (prod) | Comma-separated allowed frontend origins (e.g. `https://plumbline.vercel.app`). |
 | `GEMINI_API_KEY` | *(unset)* | For `/ask` | Google Gemini API key. If unset, `/ask` returns HTTP 503 while indexing, graph, impact, health, and diff still work. |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | No | Gemini model identifier used by `GeminiLLMProvider`. |
+| `GEMINI_MODEL` | `gemini-3.8-flash` | No | Gemini model identifier used by `GeminiLLMProvider`. |
 | `MAX_REPO_MB` | `200` | No | Hard maximum checked-out repository size in MiB enforced by `FetchLimits`. |
 | `FETCH_TIMEOUT_SECONDS` | `120` | No | Wall-clock timeout in seconds for git fetch/checkout operations. |
 | `ASK_RATE_LIMIT_MAX` | `20` | No | Maximum `/ask` requests per client IP per rate-limit window. |

@@ -258,3 +258,16 @@ def test_gemini_provider_wire_format_json_mode_and_tool_calls_offline(
         err_provider = GeminiLLMProvider(api_key="test-gemini-key", client=err_client)
         with pytest.raises(LLMProviderError, match="HTTP 429"):
             err_provider.generate([Message(role="user", content="hi")])
+
+
+def test_gemini_provider_reads_model_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    env_provider = GeminiLLMProvider(api_key="test-gemini-key")
+    assert env_provider.model_name == "gemini-3.5-flash-lite"
+
+    explicit_provider = GeminiLLMProvider(api_key="test-gemini-key", model="gemini-3.8-flash")
+    assert explicit_provider.model_name == "gemini-3.8-flash"
+
+    monkeypatch.setenv("GEMINI_MODEL", "   ")
+    fallback_provider = GeminiLLMProvider(api_key="test-gemini-key")
+    assert fallback_provider.model_name == DEFAULT_GEMINI_MODEL

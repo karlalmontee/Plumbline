@@ -742,7 +742,7 @@ def cmd_ask(
     ] = "auto",
     model: Annotated[
         str | None,
-        typer.Option("--model", help="Optional LLM model override (e.g. gemini-2.5-flash)."),
+        typer.Option("--model", help="Optional LLM model override (e.g. gemini-3.8-flash)."),
     ] = None,
     snapshot: Annotated[
         Path | None,
